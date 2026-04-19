@@ -1,11 +1,12 @@
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Link, Tabs } from "expo-router";
 import React from "react";
-import { Pressable } from "react-native";
+import { Pressable, TouchableOpacity } from "react-native";
 
 import { useClientOnlyValue } from "@/components/useClientOnlyValue";
 import { useColorScheme } from "@/components/useColorScheme";
 import Colors from "@/constants/Colors";
+import { Ionicons } from "@expo/vector-icons";
 
 // You can explore the built-in icon families and icons on the web at https://icons.expo.fyi/
 function TabBarIcon(props: {
@@ -28,7 +29,7 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen
-        name="Home"
+        name="index"
         options={{
           title: "Home",
           tabBarIcon: ({ color }) => <TabBarIcon name="home" color={color} />,
@@ -42,13 +43,24 @@ export default function TabLayout() {
               />
             );
           },
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => console.log("Ajustes")}>
+              <Ionicons
+                name="settings-outline"
+                size={24}
+                style={{ marginLeft: 15 }}
+              />
+            </TouchableOpacity>
+          ),
         }}
       />
       <Tabs.Screen
-        name="one"
+        name="Agenda"
         options={{
           title: "Agenda",
-          tabBarIcon: ({ color }) => <TabBarIcon name="calendar" color={color} />,
+          tabBarIcon: ({ color }) => (
+            <TabBarIcon name="calendar" color={color} />
+          ),
           headerRight: () => (
             <Link href="/modal" asChild>
               <Pressable>
@@ -63,13 +75,16 @@ export default function TabLayout() {
               </Pressable>
             </Link>
           ),
+          headerShown: false,
+          tabBarBadge: 3,
         }}
       />
       <Tabs.Screen
-        name="two"
+        name="Chores"
         options={{
-          title: "Tab Two",
-          tabBarIcon: ({ color }) => <TabBarIcon name="code" color={color} />,
+          title: "Chores",
+          tabBarIcon: ({ color }) => <TabBarIcon name="list" color={color} />,
+          headerShown: false,
         }}
       />
     </Tabs>

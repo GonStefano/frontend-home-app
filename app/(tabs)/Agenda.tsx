@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 export default function TabOneScreen() {
   const [tareas, setTareas] = useState([
     { id: "a", fecha: "2026-04-19", titulo: "Comprar pan" },
@@ -29,7 +30,7 @@ export default function TabOneScreen() {
   const [diaSeleccionado, setDiaSeleccionado] = useState("2026-04-19");
 
   return (
-    <View className="flex-1 bg-slate-50 p-4">
+    <SafeAreaView className="flex-1 bg-slate-50 p-4">
       <Text className="text-2xl font-bold mb-4">Mi Agenda</Text>
 
       <View className="flex-row justify-between mb-6">
@@ -162,6 +163,6 @@ export default function TabOneScreen() {
           </View>
         </KeyboardAvoidingView>
       )}
-    </View>
+    </SafeAreaView>
   );
 }
