@@ -1,8 +1,7 @@
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import {
-  DarkTheme,
   DefaultTheme,
-  ThemeProvider,
+  ThemeProvider
 } from "@react-navigation/native";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
@@ -46,27 +45,46 @@ export default function RootLayout() {
 }
 
 function RootLayoutNav() {
-  const colorScheme = useColorScheme();
-  const { token, isLoading } = useAuth();
+ const { token, isLoading } = useAuth();
 
-  if (isLoading && !token) {
-    return <ActivityIndicator size="large" />;
-  }
+  if (isLoading) return <ActivityIndicator size="large" />;
 
   return (
-    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-      <Stack>
-        {!token ? (
-          <>
-            <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-            <Stack.Screen
-              name="sign-up"
-              options={{ headerShown: false, title: "Registro" }}
-            />
-          </>
-        ) : (
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        )}
+    <ThemeProvider value={DefaultTheme}>
+      <Stack
+        screenOptions={{
+          headerBackTitle: "Atrás",
+          headerTintColor: "#1e293b",
+          headerTitleStyle: { fontWeight: "bold" },
+          headerShadowVisible: false,
+        }}
+      >
+        {/* PANTALLAS DE AUTENTICACIÓN */}
+        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        <Stack.Screen 
+          name="sign-up" 
+          options={{ 
+            headerShown: true, 
+            title: "Registro",
+            headerTitleAlign: "center" 
+          }} 
+        />
+
+        {/* NAVEGACIÓN PRINCIPAL (TABS) */}
+        {/* Forzamos headerShown: false siempre para que no salga el título "(tabs)" */}
+        <Stack.Screen 
+          name="(tabs)" 
+          options={{ headerShown: false }} 
+        />
+
+        {/* PANTALLAS FUERA DE TABS */}
+        <Stack.Screen
+          name="profile"
+          options={{
+            title: "Mi Perfil",
+            headerShown: true,
+          }}
+        />
       </Stack>
     </ThemeProvider>
   );

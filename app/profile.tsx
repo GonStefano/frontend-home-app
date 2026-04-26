@@ -1,11 +1,19 @@
 import { useAuth } from "@/context/auth.context";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import AuthService from "./services/auth.service";
 
 export default function ProfileScreen() {
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
   const router = useRouter();
 
   const [showPasswordForm, setShowPasswordForm] = useState(false);
@@ -26,7 +34,6 @@ export default function ProfileScreen() {
       },
     ]);
   };
-
   const handleChangePassword = async () => {
     if (!currentPassword || !newPassword) {
       Alert.alert("Error", "Rellena ambos campos de contraseña");
@@ -56,25 +63,20 @@ export default function ProfileScreen() {
           <View className="bg-blue-100 p-6 rounded-full mb-4">
             <Text className="text-5xl">👤</Text>
           </View>
-          <Text className="text-3xl font-bold text-gray-900">Mi Perfil</Text>
+          <Text className="text-3xl font-bold text-gray-900">
+            {user?.name || "Mi Perfil"}
+          </Text>
           <Text className="text-gray-500">Gestiona tu cuenta</Text>
         </View>
 
         <View className="space-y-4">
-          <TouchableOpacity
-            onPress={() => setShowPasswordForm(!showPasswordForm)}
-            className="bg-gray-100 p-4 rounded-2xl flex-row justify-between items-center"
-          >
-            <Text className="text-lg font-semibold text-gray-800">
-              Cambiar contraseña
-            </Text>
-            <Text className="text-blue-600 font-bold">
-              {showPasswordForm ? "Cerrar" : "Abrir"}
-            </Text>
-          </TouchableOpacity>
-
-          {showPasswordForm && (
-            <View className="bg-gray-50 p-5 rounded-2xl border border-gray-200 mt-2">
+          <View className="bg-gray-50 p-3 rounded-2xl border border-gray-200 mt-2 flex gap-2">
+            <View>
+              <Text className="text-lg font-semibold text-gray-800">
+                Cambiar contraseña
+              </Text>
+            </View>
+            <View>
               <Text className="text-gray-600 mb-2 font-medium">
                 Contraseña actual
               </Text>
@@ -96,22 +98,22 @@ export default function ProfileScreen() {
                 onChangeText={setNewPassword}
                 placeholder="••••••••"
               />
-
-              <TouchableOpacity
-                onPress={handleChangePassword}
-                disabled={loading}
-                className="bg-blue-600 p-4 rounded-xl items-center"
-              >
-                {loading ? (
-                  <ActivityIndicator color="white" />
-                ) : (
-                  <Text className="text-white font-bold">
-                    Actualizar Contraseña
-                  </Text>
-                )}
-              </TouchableOpacity>
             </View>
-          )}
+
+            <TouchableOpacity
+              onPress={handleChangePassword}
+              disabled={loading}
+              className="bg-blue-600 p-4 rounded-xl items-center"
+            >
+              {loading ? (
+                <ActivityIndicator color="white" />
+              ) : (
+                <Text className="text-white font-bold">
+                  Actualizar Contraseña
+                </Text>
+              )}
+            </TouchableOpacity>
+          </View>
 
           <TouchableOpacity
             onPress={handleLogout}

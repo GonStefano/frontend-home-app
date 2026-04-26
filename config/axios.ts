@@ -1,12 +1,11 @@
 import axios from "axios";
-import { Platform } from "react-native";
-
 // Si usas Android Emulator, 'localhost' no funciona, usa '10.0.2.2'
 // Si usas dispositivo físico, usa tu IP local (ej: 192.168.1.50)
-const baseURL = "http://192.168.1.135:3000";
+
+const API_URL = process.env.BASE_URL;
 
 const api = axios.create({
-  baseURL,
+  baseURL: API_URL,
   timeout: 10000, // 10 segundos
   headers: {
     "Content-Type": "application/json",
