@@ -1,6 +1,7 @@
+import { useAuth } from "@/context/auth.context";
 import { useRouter } from "expo-router";
 import { CheckCircle2, Zap } from "lucide-react-native";
-import { useState } from "react";
+import { use, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 export default function TabTwoScreen() {
@@ -27,13 +28,13 @@ export default function TabTwoScreen() {
     { id: 3, name: "Miércoles" },
   ]);
   const [weather, setWeather] = useState("soleado");
-
+  const {user} = useAuth();
   const router = useRouter();
   return (
     <SafeAreaView className="flex-1 bg-white">
       <ScrollView>
         <View className="px-5 py-8 bg-blue-500 rounded-[40px] mb-6">
-          <Text className="text-white/80 text-lg">Hola, @User 👋</Text>
+          <Text className="text-white/80 text-lg">Hola, {user?.name || "Usuario"} 👋</Text>
           <Text className="text-white text-3xl font-black">
             Tu hogar está bajo control
           </Text>

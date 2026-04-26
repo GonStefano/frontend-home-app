@@ -12,6 +12,7 @@ import "react-native-reanimated";
 
 import { useColorScheme } from "@/components/useColorScheme";
 import { AuthProvider, useAuth } from "@/context/auth.context";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ActivityIndicator } from "react-native";
 export { ErrorBoundary } from "expo-router";
 
@@ -32,19 +33,21 @@ export default function RootLayout() {
       SplashScreen.hideAsync();
     }
   }, [loaded]);
-
+  const queryClient = new QueryClient();
   if (!loaded) return null;
 
   return (
-    <AuthProvider>
-      <RootLayoutNav />
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <RootLayoutNav />
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
-  const { token, isLoading } = useAuth(); 
+  const { token, isLoading } = useAuth();
 
   if (isLoading && !token) {
     return <ActivityIndicator size="large" />;
@@ -56,7 +59,10 @@ function RootLayoutNav() {
         {!token ? (
           <>
             <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-            <Stack.Screen name="sign-up" options={{headerShown: false ,title: "Registro" }} />
+            <Stack.Screen
+              name="sign-up"
+              options={{ headerShown: false, title: "Registro" }}
+            />
           </>
         ) : (
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

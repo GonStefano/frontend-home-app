@@ -2,13 +2,22 @@ import api from "@/config/axios";
 import * as SecureStore from "expo-secure-store";
 import React, { createContext, useContext, useEffect, useState } from "react";
 
+interface User {
+  id: string;
+  email: string;
+  name: string;
+  image?: string;
+}
+
 const AuthContext = createContext<{
   token: string | null;
+  user: User | null;
   isLoading: boolean;
   signIn: (token: string) => void;
   signOut: () => void;
 }>({
   token: null,
+  user: null,
   isLoading: true,
   signIn: () => {},
   signOut: () => {},
@@ -16,41 +25,30 @@ const AuthContext = createContext<{
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    const loadToken = async () => {
-      try {
-        const storedToken = await SecureStore.getItemAsync("userToken");
+  const loadToken = async () => {
+    try {
+      const storedToken = await SecureStore.getItemAsync("userToken");
+      if (storedToken) {
+        setToken(storedToken);
+        const response = await api.get("/api/auth/get-session");
 
-        if (storedToken) {
-          setToken(storedToken);
-
-          try {
-            const response = await api.get("/api/auth/get-session");
-
-            if (!response.data || !response.data.user) {
-              throw { response: { status: 401 } }; 
-            }
-          } catch (networkError: any) {
-            if (
-              networkError.response?.status === 401 ||
-              networkError.response?.status === 403
-            ) {
-              console.log("Sesión expirada confirmada por el servidor");
-              await SecureStore.deleteItemAsync("userToken");
-              setToken(null);
-            } else {
-              console.log("Error de red o servidor, manteniendo sesión local");
-            }
-          }
+        if (response.data && response.data.user) {
+          setUser(response.data.user);
+          console.log("Usuario cargado desde sesión:", response.data.user);
         }
-      } catch (e) {
-        console.log("Error leyendo SecureStore");
-      } finally {
-        setIsLoading(false);
       }
-    };
+    } catch (e) {
+      setToken(null);
+      setUser(null);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
     loadToken();
   }, []);
 
@@ -70,7 +68,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ token, isLoading, signIn, signOut }}>
+    <AuthContext.Provider value={{ token, user, isLoading, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   );
