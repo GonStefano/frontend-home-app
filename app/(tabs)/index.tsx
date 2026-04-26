@@ -32,7 +32,7 @@ export default function TabTwoScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       <ScrollView>
-        <View className="px-5 py-8 bg-blue-500 rounded-b-[40px] mb-6">
+        <View className="px-5 py-8 bg-blue-500 rounded-[40px] mb-6">
           <Text className="text-white/80 text-lg">Hola, @User 👋</Text>
           <Text className="text-white text-3xl font-black">
             Tu hogar está bajo control
