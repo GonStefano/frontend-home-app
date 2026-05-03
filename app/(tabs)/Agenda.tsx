@@ -1,27 +1,41 @@
+import { TaskCard } from "@/components/TaskCard";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { Calendar, Clock } from "lucide-react-native";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
+  Modal,
   Platform,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import taskService from "../services/task.service";
 import { CreateTaskDTO } from "../types/tasks.type";
+import { useFocusEffect } from "expo-router";
 
-// --- Lógica de generación de fechas ---
+// ==========================================
+// 🛠️ FUNCIONES UTILITARIAS
+// ==========================================
+
+/**
+ * Genera un array de días alrededor de una fecha dada.
+ */
 const generarDias = (fechaCentro: Date, rango: number = 30) => {
   const dias = [];
   for (let i = -rango; i <= rango; i++) {
     const fecha = new Date(fechaCentro);
     fecha.setDate(fecha.getDate() + i);
-    const isoString = fecha.toISOString().split("T")[0];
+    const isoString = toLocalDateString(fecha);
     dias.push({
       id: isoString,
       nombre: fecha
@@ -33,101 +47,167 @@ const generarDias = (fechaCentro: Date, rango: number = 30) => {
   return dias;
 };
 
+/**
+ * Convierte cualquier fecha a un string YYYY-MM-DD usando la zona horaria LOCAL.
+ * Esto evita el bug donde las tareas de hoy aparecen como "ayer" por culpa del UTC.
+ */
+const toLocalDateString = (date: Date | string) => {
+  const d = new Date(date);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+// ==========================================
+// 📱 COMPONENTE PRINCIPAL
+// ==========================================
+
 export default function TabOneScreen() {
   const queryClient = useQueryClient();
-  const scrollViewRef = useRef<ScrollView>(null); // <-- 1. Ref para controlar el scroll
+  const scrollViewRef = useRef<ScrollView>(null);
 
-  const hoyISO = new Date().toISOString().split("T")[0];
-
+  // --- 1. ESTADOS PRINCIPALES ---
+  const hoyISO = toLocalDateString(new Date());
   const [diaSeleccionado, setDiaSeleccionado] = useState(hoyISO);
+
+  // --- 2. ESTADOS DEL FORMULARIO ---
   const [showForm, setShowForm] = useState(false);
   const [titulo, setTitulo] = useState("");
-  const [fechaForm, setFechaForm] = useState(diaSeleccionado);
+  const [descripcion, setDescripcion] = useState("");
+  const [fechaDate, setFechaDate] = useState(new Date());
+
+  // --- 3. ESTADOS DEL DATEPICKER ---
+  const [mode, setMode] = useState<"date" | "time">("date");
+  const [showPicker, setShowPicker] = useState(false);
+
+  // ==========================================
+  // 📅 LÓGICA DEL CALENDARIO Y FECHAS
+  // ==========================================
 
   const semana = useMemo(() => generarDias(new Date()), []);
+  useFocusEffect(
+  useCallback(() => {
+    // Ejecutamos la lógica de ir a hoy al entrar en la pantalla
+    irAHoy();
+  }, [])
+);
 
-  // --- OBTENER MES Y AÑO ACTUAL ---
-  // Añadimos T12:00:00 para evitar que la zona horaria nos mueva el día/mes
+  // Textos para la cabecera (Ej: "Mayo 2026")
   const fechaObjeto = new Date(diaSeleccionado + "T12:00:00");
   const mesActual = fechaObjeto.toLocaleDateString("es-ES", { month: "long" });
   const añoActual = fechaObjeto.getFullYear();
   const mesFormateado = mesActual.charAt(0).toUpperCase() + mesActual.slice(1);
 
-  // --- QUERY: Obtener tareas ---
-  const { data: tareas = [], isLoading } = useQuery({
+  const irAHoy = () => {
+    setDiaSeleccionado(hoyISO);
+    scrollViewRef.current?.scrollTo({ x: 2180, animated: true }); // Ajusta el offset según necesites
+  };
+
+  const handleDateChange = (event: any, selectedDate?: Date) => {
+    const currentDate = selectedDate || fechaDate;
+
+    if (Platform.OS === "android") {
+      setShowPicker(false);
+      if (event.type === "set") {
+        if (mode === "date") {
+          setFechaDate(currentDate);
+          setMode("time");
+          // Pequeño delay en Android para abrir el selector de hora tras el de fecha
+          setTimeout(() => setShowPicker(true), 150);
+        } else {
+          setFechaDate(currentDate);
+          setMode("date");
+        }
+      } else {
+        setMode("date"); // Si cancela, reiniciamos a modo fecha
+      }
+    } else {
+      setFechaDate(currentDate); // iOS actualiza en tiempo real
+    }
+  };
+
+  // ==========================================
+  // 🗄️ LÓGICA DE DATOS (TANSTACK QUERY)
+  // ==========================================
+
+  // Obtener tareas
+  const {
+    data: tareas = [],
+    isLoading,
+    refetch,
+    isRefetching,
+  } = useQuery({
     queryKey: ["tasks"],
     queryFn: taskService.getAll,
   });
 
-  // --- MUTATION: Crear tarea ---
+  const onRefresh = useCallback(() => {
+    refetch();
+  }, [refetch]);
+
+  // Filtrado robusto usando la fecha local
+  const tareasFiltradas = useMemo(() => {
+    if (!Array.isArray(tareas)) return [];
+
+    return tareas.filter((t) => {
+      return toLocalDateString(t.date) === diaSeleccionado;
+    });
+  }, [tareas, diaSeleccionado]);
+
+  // Crear tarea
   const createTaskMutation = useMutation({
     mutationFn: (nuevaTarea: CreateTaskDTO) => taskService.create(nuevaTarea),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
+
+      // Limpiamos el formulario al tener éxito
       setShowForm(false);
       setTitulo("");
+      setDescripcion("");
+      setFechaDate(new Date());
+
       Alert.alert("¡Éxito!", "Tarea guardada correctamente");
     },
     onError: () => {
-      Alert.alert("Error", "No se pudo guardar la tarea");
+      Alert.alert("Error", "No se pudo guardar la tarea. Revisa tu conexión.");
     },
   });
 
+  // Eliminar tarea
   const deleteTaskMutation = useMutation({
     mutationFn: (taskId: string) => taskService.delete(taskId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      Alert.alert(
-        "¡Tarea eliminada!",
-        "La tarea ha sido eliminada correctamente",
-      );
     },
     onError: () => {
       Alert.alert("Error", "No se pudo eliminar la tarea");
     },
   });
 
+  // Validar y ejecutar creación
   const handleCreateTask = () => {
-    if (!titulo || !fechaForm) {
-      Alert.alert("Error", "El título y la fecha son obligatorios");
+    if (!titulo.trim()) {
+      Alert.alert("Error", "El título de la tarea es obligatorio");
       return;
     }
-    console.log(titulo, new Date(fechaForm));
+
     createTaskMutation.mutate({
-      title: titulo,
-      date: new Date(fechaForm),
-      description: "Prueba de descripción",
+      title: titulo.trim(),
+      date: fechaDate,
+      description: descripcion.trim(),
       recurrent: false,
-      score: 1,
+      score: null,
     });
   };
 
-  // --- IR A HOY ---
-  const irAHoy = () => {
-    setDiaSeleccionado(hoyISO);
-    setFechaForm(hoyISO);
-
-    // Calculamos el scroll:
-    // El ítem de hoy es el índice 30.
-    // Ancho del ítem = w-16 (64px) + mr-3 (12px) = 76px.
-    // 30 * 76 = 2280px (Ajustamos un poco para centrarlo visualmente)
-    scrollViewRef.current?.scrollTo({ x: 2180, animated: true });
-  };
-
-  // --- FILTRADO DE TAREAS ---
-  const tareasFiltradas = useMemo(() => {
-    if (!tareas || !Array.isArray(tareas)) {
-      return [];
-    }
-
-    return tareas.filter((t) => {
-      const fechaTarea = new Date(t.date).toISOString().split("T")[0];
-      return fechaTarea === diaSeleccionado;
-    });
-  }, [tareas, diaSeleccionado]);
+  // ==========================================
+  // 🎨 RENDERIZADO DE LA INTERFAZ
+  // ==========================================
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50">
+      {/* --- CABECERA Y CALENDARIO HORIZONTAL --- */}
       <View className="p-4 pb-0">
         <View className="flex-row justify-between items-end mb-6">
           <View>
@@ -161,26 +241,17 @@ export default function TabOneScreen() {
           {semana.map((dia) => {
             const esSeleccionado = diaSeleccionado === dia.fecha;
 
+            // Verificamos si hay tareas para pintar el puntito rojo
             const tieneTarea = Array.isArray(tareas)
-              ? tareas.some((t) => {
-                  try {
-                    return (
-                      t?.date &&
-                      new Date(t.date).toISOString().split("T")[0] === dia.fecha
-                    );
-                  } catch (e) {
-                    return false;
-                  }
-                })
+              ? tareas.some(
+                  (t) => t?.date && toLocalDateString(t.date) === dia.fecha,
+                )
               : false;
 
             return (
               <TouchableOpacity
                 key={dia.id}
-                onPress={() => {
-                  setDiaSeleccionado(dia.fecha);
-                  setFechaForm(dia.fecha);
-                }}
+                onPress={() => setDiaSeleccionado(dia.fecha)}
                 className={`items-center justify-center w-16 h-20 mr-3 rounded-3xl ${
                   esSeleccionado
                     ? "bg-blue-600 shadow-blue-300 shadow-lg"
@@ -210,6 +281,7 @@ export default function TabOneScreen() {
         </ScrollView>
       </View>
 
+      {/* --- LISTA VERTICAL DE TAREAS --- */}
       <View className="flex-1 bg-white rounded-t-[50px] shadow-2xl p-6 border-t border-slate-100">
         <Text className="text-slate-400 mb-6 font-bold uppercase text-[10px] tracking-[2px] ml-2">
           Tareas para el {diaSeleccionado.split("-")[2]}/
@@ -219,8 +291,16 @@ export default function TabOneScreen() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 100 }}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={onRefresh}
+              colors={["#2563eb"]}
+              tintColor="#2563eb"
+            />
+          }
         >
-          {isLoading ? (
+          {isLoading && !isRefetching ? (
             <ActivityIndicator color="#2563eb" size="large" className="mt-20" />
           ) : tareasFiltradas.length === 0 ? (
             <View className="items-center justify-center mt-20">
@@ -231,36 +311,20 @@ export default function TabOneScreen() {
             </View>
           ) : (
             tareasFiltradas.map((tarea) => (
-              <View
+              <TaskCard
                 key={tarea.id}
-                className="bg-slate-50 p-5 rounded-3xl mb-4 flex-row justify-between items-center border border-slate-100"
-              >
-                <View className="flex-1">
-                  <Text className="text-slate-800 font-bold text-lg">
-                    {tarea.title}
-                  </Text>
-                  <Text className="text-blue-600 text-[10px] font-bold uppercase mt-1">
-                    Personal
-                  </Text>
-                </View>
-                <View className="flex-row gap-2">
-                  <TouchableOpacity className="w-10 h-10 bg-white rounded-2xl items-center justify-center shadow-sm">
-                    <Text className="text-slate-300 font-bold">✓</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={() => deleteTaskMutation.mutate(tarea.id)}
-                    className="w-10 h-10 bg-white rounded-2xl items-center justify-center shadow-sm"
-                  >
-                    <Text className="text-red-300 font-bold">X</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
+                title={tarea.title}
+                description={tarea.description}
+                date={tarea.date}
+                userName="Pedro" // TODO: Conectar con usuario real
+                onDelete={() => deleteTaskMutation.mutate(tarea.id)}
+              />
             ))
           )}
         </ScrollView>
       </View>
 
-      {/* BOTÓN FLOTANTE */}
+      {/* --- BOTÓN FLOTANTE (+) --- */}
       {!showForm && (
         <TouchableOpacity
           onPress={() => setShowForm(true)}
@@ -270,66 +334,163 @@ export default function TabOneScreen() {
         </TouchableOpacity>
       )}
 
-      {/* MODAL FORMULARIO */}
+      {/* --- MODAL BLINDADO DE CREACIÓN DE TAREAS --- */}
       {showForm && (
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          className="absolute bottom-0 w-full"
-        >
-          <View className="bg-white rounded-t-[40px] p-8 shadow-2xl border-t border-slate-200">
-            <View className="w-10 h-1 bg-slate-200 rounded-full self-center mb-8" />
-            <Text className="text-2xl font-black mb-8 text-slate-900">
-              Nueva Tarea
-            </Text>
-
-            <View className="mb-6">
-              <Text className="text-slate-400 mb-2 ml-1 text-[10px] font-bold uppercase tracking-widest">
-                Título
-              </Text>
-              <TextInput
-                className="bg-slate-50 p-5 rounded-2xl border border-slate-100 text-slate-800 text-lg"
-                placeholder="Ej. Ir al médico..."
-                onChangeText={setTitulo}
-                autoFocus
-              />
-            </View>
-
-            <View className="mb-8">
-              <Text className="text-slate-400 mb-2 ml-1 text-[10px] font-bold uppercase tracking-widest">
-                Fecha (AAAA-MM-DD)
-              </Text>
-              <TextInput
-                className="bg-slate-50 p-5 rounded-2xl border border-slate-100 text-slate-800"
-                value={fechaForm}
-                onChangeText={setFechaForm}
-              />
-            </View>
-
-            <View className="flex-row gap-4">
-              <TouchableOpacity
-                onPress={() => setShowForm(false)}
-                className="flex-1 bg-slate-100 p-5 rounded-2xl items-center"
+        <Modal animationType="slide" transparent={true} visible={showForm}>
+          {/* Al tocar el fondo oscuro, se cierra el teclado */}
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+            <View className="flex-1 justify-end bg-black/50">
+              <KeyboardAvoidingView
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
+                keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
               >
-                <Text className="text-slate-500 font-bold">Cancelar</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={handleCreateTask}
-                disabled={createTaskMutation.isPending}
-                className={`flex-[2] p-5 rounded-2xl items-center shadow-lg ${
-                  createTaskMutation.isPending
-                    ? "bg-blue-300"
-                    : "bg-blue-600 shadow-blue-300"
-                }`}
-              >
-                {createTaskMutation.isPending ? (
-                  <ActivityIndicator color="white" />
-                ) : (
-                  <Text className="text-white font-bold text-lg">Guardar</Text>
-                )}
-              </TouchableOpacity>
+                <View className="bg-white rounded-t-[40px] shadow-2xl max-h-[90%]">
+                  {/* Scroll interno por si el teclado es muy alto */}
+                  <ScrollView
+                    bounces={false}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={{ padding: 40, paddingBottom: 60 }}
+                  >
+                    <View className="w-10 h-1 bg-slate-200 rounded-full self-center mb-6" />
+
+                    <Text className="text-xl font-black mb-6 text-slate-900">
+                      Nueva Tarea
+                    </Text>
+
+                    {/* Inputs */}
+                    <View className="mb-4">
+                      <TextInput
+                        value={titulo}
+                        onChangeText={setTitulo}
+                        placeholder="Título de la tarea"
+                        placeholderTextColor="#94a3b8"
+                        className="bg-slate-50 p-4 rounded-2xl border border-slate-100 text-slate-800"
+                      />
+                    </View>
+
+                    <View className="mb-4">
+                      <TextInput
+                        value={descripcion}
+                        onChangeText={setDescripcion}
+                        placeholder="Descripción (opcional)"
+                        placeholderTextColor="#94a3b8"
+                        multiline
+                        numberOfLines={3}
+                        className="bg-slate-50 p-4 rounded-2xl border border-slate-100 text-slate-800"
+                        style={{ minHeight: 80, textAlignVertical: "top" }}
+                      />
+                    </View>
+
+                    {/* Selector de Fecha */}
+                    <View className="mb-8">
+                      <Text className="text-slate-400 mb-2 ml-1 text-[10px] font-bold uppercase tracking-widest">
+                        ¿Cuándo lo programamos?
+                      </Text>
+
+                      <TouchableOpacity
+                        onPress={() => {
+                          Keyboard.dismiss(); // Cierra el teclado si estaba abierto
+                          if (Platform.OS === "android") {
+                            setMode("date");
+                            setShowPicker(true);
+                          } else {
+                            setShowPicker(!showPicker);
+                          }
+                        }}
+                        className="flex-row items-center justify-between bg-blue-50 p-5 rounded-2xl border border-blue-100"
+                      >
+                        <View className="flex-row items-center">
+                          <Calendar size={20} color="#2563eb" />
+                          <Text className="ml-3 text-blue-700 font-bold text-lg">
+                            {fechaDate.toLocaleDateString("es-ES", {
+                              day: "2-digit",
+                              month: "2-digit",
+                            })}
+                          </Text>
+                        </View>
+
+                        <View className="flex-row items-center border-l border-blue-200 pl-4">
+                          <Clock size={20} color="#2563eb" />
+                          <Text className="ml-3 text-blue-700 font-bold text-lg">
+                            {fechaDate.toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+
+                      {/* Pickers nativos */}
+                      {Platform.OS === "ios" && showPicker && (
+                        <View className="bg-slate-50 border border-slate-100 rounded-2xl p-4 mt-3">
+                          <DateTimePicker
+                            value={fechaDate}
+                            mode="datetime"
+                            display="spinner"
+                            onChange={handleDateChange}
+                            textColor="#0f172a"
+                          />
+                          <TouchableOpacity
+                            onPress={() => setShowPicker(false)}
+                            className="bg-blue-600 p-4 rounded-xl items-center mt-2 shadow-sm"
+                          >
+                            <Text className="text-white font-bold text-base">
+                              Confirmar Selección
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+                      )}
+
+                      {Platform.OS === "android" && showPicker && (
+                        <DateTimePicker
+                          value={fechaDate}
+                          mode={mode}
+                          is24Hour={true}
+                          display="default"
+                          onChange={handleDateChange}
+                        />
+                      )}
+                    </View>
+
+                    {/* Botones de acción del Modal */}
+                    <View className="flex-row gap-3">
+                      <TouchableOpacity
+                        onPress={() => {
+                          setShowForm(false);
+                          setTitulo("");
+                          setDescripcion("");
+                        }}
+                        className="flex-1 bg-slate-100 p-4 rounded-2xl items-center"
+                      >
+                        <Text className="text-slate-500 font-bold">
+                          Cancelar
+                        </Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        onPress={handleCreateTask}
+                        disabled={createTaskMutation.isPending}
+                        className={`flex-[2] p-4 rounded-2xl items-center shadow-md ${
+                          createTaskMutation.isPending
+                            ? "bg-blue-300"
+                            : "bg-blue-600"
+                        }`}
+                      >
+                        {createTaskMutation.isPending ? (
+                          <ActivityIndicator color="white" />
+                        ) : (
+                          <Text className="text-white font-bold text-lg">
+                            Crear Tarea
+                          </Text>
+                        )}
+                      </TouchableOpacity>
+                    </View>
+                  </ScrollView>
+                </View>
+              </KeyboardAvoidingView>
             </View>
-          </View>
-        </KeyboardAvoidingView>
+          </TouchableWithoutFeedback>
+        </Modal>
       )}
     </SafeAreaView>
   );

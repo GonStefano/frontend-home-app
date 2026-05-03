@@ -1,12 +1,10 @@
 import axios from "axios";
-// Si usas Android Emulator, 'localhost' no funciona, usa '10.0.2.2'
-// Si usas dispositivo físico, usa tu IP local (ej: 192.168.1.50)
 
-const API_URL = process.env.BASE_URL;
+const API_URL = process.env.EXPO_PUBLIC_BASE_URL;
 
 const api = axios.create({
   baseURL: API_URL,
-  timeout: 10000, // 10 segundos
+  timeout: 10000,
   headers: {
     "Content-Type": "application/json",
   },

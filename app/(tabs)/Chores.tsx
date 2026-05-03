@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Checkbox from "expo-checkbox";
 import { CalendarPlus, Repeat, Thermometer, Zap } from "lucide-react-native";
 import { useState } from "react";
@@ -11,7 +11,10 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useUserCity } from "../hooks/useUserCity";
+import { lightService } from "../services/light.services";
 import taskService from "../services/task.service";
+import { weatherService } from "../services/weather.service";
 import { CreateTaskDTO } from "../types/tasks.type";
 
 const houseTasks = [
@@ -33,14 +36,29 @@ const houseTasks = [
 
 export default function TabTwoScreen() {
   const queryClient = useQueryClient();
+  const { city, isLoading: isLocationLoading } = useUserCity();
   const [selectedTask, setSelectedTask] = useState(houseTasks[0]);
   const [selectedHour, setSelectedHour] = useState(new Date().getHours());
   const [isChecked, setChecked] = useState(false);
 
-  // Simulamos un score (esto vendría de tu lógica de clima/luz)
   const currentScore = 5;
 
-  // --- MUTATION: Conexión real con el backend ---
+  const { data: currentPrice, isLoading } = useQuery({
+    queryKey: ["lightPrice", selectedHour],
+    queryFn: () => lightService.getPriceByHour(selectedHour),
+  });
+
+  const { data: weather, isLoading: isWeatherLoading } = useQuery({
+    queryKey: ["weatherHour", city, selectedHour],
+
+    queryFn: () => weatherService.getByHour(city!, selectedHour),
+    enabled: !!city,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+
+    refetchInterval: 1800000,
+  });
+
   const createTaskMutation = useMutation({
     mutationFn: (nuevaTarea: CreateTaskDTO) => taskService.create(nuevaTarea),
     onSuccess: () => {
@@ -51,27 +69,19 @@ export default function TabTwoScreen() {
       );
     },
     onError: (e) => {
-      Alert.alert("Error", "No se pudo conectar con el servidor." +e.message);
+      Alert.alert("Error", "No se pudo conectar con el servidor." + e.message);
     },
   });
 
   const handleScheduleTask = () => {
-    // Construimos la fecha de hoy pero con la hora seleccionada
     const fechaProgramada = new Date();
     fechaProgramada.setHours(selectedHour, 0, 0, 0);
-    console.log("Tarea a programar:", {
-      title: `${selectedTask.icon} ${selectedTask.name}`,
-      description: selectedTask.description,
-      date: fechaProgramada,
-      recurrent: isChecked,
-      score: currentScore, 
-    });
     createTaskMutation.mutate({
       title: `${selectedTask.icon} ${selectedTask.name}`,
       description: selectedTask.description,
       date: fechaProgramada,
       recurrent: isChecked,
-      score: currentScore, 
+      score: currentScore,
     });
   };
 
@@ -154,33 +164,57 @@ export default function TabTwoScreen() {
             ))}
           </ScrollView>
 
-          {/* Visualización del Score de Optimización */}
-          <View className="bg-green-50 p-4 rounded-2xl border border-green-100 flex-row justify-between items-center">
-            <View>
-              <View className="flex-row items-center mb-1">
-                <Thermometer size={16} color="#10b981" />
-                <Text className="text-green-800 ml-1 text-xs">
-                  Ideal para secado rápido
-                </Text>
+          <View className="flex-col gap-0">
+            <View className="bg-green-50 p-4 rounded-2xl border border-green-100 flex-row justify-between items-center">
+              <View>
+                <View className="flex-row items-center mb-1">
+                  <Thermometer size={16} color="#10b981" />
+                  <Text className="text-green-800 ml-1 text-xs">
+                    Ideal para secado rápido
+                  </Text>
+                </View>
+                <View className="flex-row items-center">
+                  <Zap size={16} color="#10b981" />
+                  <Text className="text-green-800 ml-1 text-xs">
+                    Franja de luz económica
+                  </Text>
+                </View>
               </View>
-              <View className="flex-row items-center">
-                <Zap size={16} color="#10b981" />
-                <Text className="text-green-800 ml-1 text-xs">
-                  Franja de luz económica
+              <View className="items-center">
+                <Text className="text-3xl font-black text-green-600">
+                  {currentScore}
+                </Text>
+                <Text className="text-[8px] text-green-600 uppercase font-bold">
+                  Score
                 </Text>
               </View>
             </View>
-            <View className="items-center">
-              <Text className="text-3xl font-black text-green-600">
-                {currentScore}
-              </Text>
-              <Text className="text-[8px] text-green-600 uppercase font-bold">
-                Score
-              </Text>
+
+            <View className="flex-row gap-3 mb-3">
+              <View className="flex-1 bg-yellow-50 p-4 rounded-3xl border border-yellow-100 items-center justify-center">
+                <Zap size={20} color="#eab308" />
+                <Text className="text-yellow-600 text-xs font-bold uppercase mt-1">
+                  Luz
+                </Text>
+                <Text className="text-xl font-black text-yellow-700">
+                  {currentPrice?.precio}€
+                </Text>
+                <Text className="text-[10px] text-yellow-600/70">por kWh</Text>
+              </View>
+
+              <View className="flex-1 bg-blue-50 p-4 rounded-3xl border border-blue-100 items-center justify-center">
+                <Thermometer size={20} color="#3b82f6" />
+                <Text className="text-blue-600 text-xs font-bold uppercase mt-1">
+                  Clima
+                </Text>
+                <Text className="text-xl font-black text-blue-700">
+                  {weather?.temperatura}°C
+                </Text>
+                <Text className="text-[10px] text-blue-600/70">Despejado</Text>
+              </View>
             </View>
           </View>
 
-          {/* Checkbox Recurrencia */}
           <View className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex-row justify-between items-center mt-3">
             <View className="flex-row items-center">
               <Repeat size={18} color="#64748b" className="mr-2" />
@@ -193,7 +227,6 @@ export default function TabTwoScreen() {
             />
           </View>
 
-          {/* Botón de Acción */}
           <TouchableOpacity
             onPress={handleScheduleTask}
             disabled={createTaskMutation.isPending}
