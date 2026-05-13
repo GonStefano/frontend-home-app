@@ -7,7 +7,6 @@ import { CalendarIcon, Clock, Plus, X } from "lucide-react-native";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -22,6 +21,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Toast from "react-native-toast-message";
 import taskService from "../services/task.service";
 import { CreateTaskDTO } from "../types/tasks.type";
 
@@ -151,33 +151,49 @@ export default function TabOneScreen() {
   const createTaskMutation = useMutation({
     mutationFn: (nuevaTarea: CreateTaskDTO) => taskService.create(nuevaTarea),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["tasks", "tasksCountToday"] });
 
       setShowForm(false);
       setTitulo("");
       setDescripcion("");
       setFechaDate(new Date());
 
-      Alert.alert("¡Éxito!", "Tarea guardada correctamente");
+      Toast.show({
+        type: "success",
+        text1: "Exito!",
+        text2: "Tarea programada correctamente",
+      });
     },
     onError: () => {
-      Alert.alert("Error", "No se pudo guardar la tarea. Revisa tu conexión.");
+      Toast.show({
+        type: "warning",
+        text1: "Error al guardar",
+        text2: "Por favor, verifica la conectividad a internet",
+      });
     },
   });
 
   const deleteTaskMutation = useMutation({
     mutationFn: (taskId: string) => taskService.delete(taskId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["tasks", "tasksCountToday"] });
     },
     onError: () => {
-      Alert.alert("Error", "No se pudo eliminar la tarea");
+      Toast.show({
+        type: "warning",
+        text1: "No se pudo borrar",
+        text2: "Por favor, verifica la conectividad a internet",
+      });
     },
   });
 
   const handleCreateTask = () => {
     if (!titulo.trim()) {
-      Alert.alert("Error", "El título de la tarea es obligatorio");
+      Toast.show({
+        type: "warning",
+        text1: "Titulo obligatorio",
+        text2: "Por favor, introduce un titulo",
+      });
       return;
     }
 
@@ -230,7 +246,7 @@ export default function TabOneScreen() {
           showsHorizontalScrollIndicator={false}
           className="flex-row mb-6"
           decelerationRate="fast"
-          snapToInterval={FULL_ITEM_WIDTH} 
+          snapToInterval={FULL_ITEM_WIDTH}
           contentContainerStyle={{
             paddingHorizontal: screenWidth / 2 - FULL_ITEM_WIDTH / 2,
           }}
