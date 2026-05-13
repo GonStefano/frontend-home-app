@@ -9,6 +9,7 @@ interface TaskCardProps {
   userName?: string;
   onDelete?: () => void;
   onComplete?: () => void;
+  color?: string
 }
 
 export const TaskCard = ({
@@ -18,6 +19,7 @@ export const TaskCard = ({
   userName,
   onDelete,
   onComplete,
+  color
 }: TaskCardProps) => {
   const formattedTime = new Date(date).toLocaleTimeString([], {
     hour: "2-digit",

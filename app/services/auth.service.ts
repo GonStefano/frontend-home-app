@@ -1,4 +1,5 @@
 import api from "@/config/axios";
+import { User } from "../types/auth.type";
 
 export interface LoginResponse {
   token: string;
@@ -18,9 +19,9 @@ const AuthService = {
     return data;
   },
 
-  signUp: async (name: string, email: string, password: string) => {
+  signUp: async (name: string, email: string, password: string): Promise<User> => {
     try {
-      const response = await api.post("/api/auth/sign-up/email", {
+      const response = await api.post("/api/users", {
         name,
         email,
         password,

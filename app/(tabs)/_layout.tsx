@@ -8,8 +8,9 @@ import { useColorScheme } from "@/components/useColorScheme";
 import Colors from "@/constants/Colors";
 import { useAuth } from "@/context/auth.context";
 import { Ionicons } from "@expo/vector-icons";
+import { useQuery } from "@tanstack/react-query";
+import taskService from "../services/task.service";
 
-// You can explore the built-in icon families and icons on the web at https://icons.expo.fyi/
 function TabBarIcon(props: {
   name: React.ComponentProps<typeof FontAwesome>["name"];
   color: string;
@@ -20,6 +21,13 @@ function TabBarIcon(props: {
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const { token, isLoading } = useAuth();
+
+  const { data: tasksCountToday, isLoading: isTasksCountLoading } = useQuery({
+    queryKey: ["tasksCountToday"],
+    queryFn: () => taskService.getToday(),
+    refetchInterval: 300000,
+    staleTime: 150000,
+  });
 
   if (isLoading) {
     return (
@@ -36,8 +44,6 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: Colors[colorScheme ?? "light"].tint,
-        // Disable the static render of the header on web
-        // to prevent a hydration error in React Navigation v6.
         headerShown: useClientOnlyValue(false, true),
       }}
     >
@@ -78,7 +84,7 @@ export default function TabLayout() {
           ),
 
           headerShown: false,
-          tabBarBadge: 3,
+          tabBarBadge: tasksCountToday?.count,
         }}
       />
       <Tabs.Screen

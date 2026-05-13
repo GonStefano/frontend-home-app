@@ -1,6 +1,19 @@
-import React, { useState } from "react";
-import { Text, TextInput, TouchableOpacity, View, Alert, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
+import { AuthInput } from "@/components/PasswordInput";
+import { COLORS } from "@/constants/Colors";
 import { useRouter } from "expo-router";
+import { Lock, Mail, User } from "lucide-react-native";
+import React, { useState } from "react";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import Toast from "react-native-toast-message";
 import AuthService from "./services/auth.service";
 export default function SignUpScreen() {
   const [name, setName] = useState("");
@@ -12,114 +25,144 @@ export default function SignUpScreen() {
 
   const handleRegister = async () => {
     if (!name || !email || !password || !confirmPassword) {
-      Alert.alert("Error", "Por favor, completa todos los campos");
+      Toast.show({
+        type: "warning",
+        text1: "Campos incompletos",
+        text2: "Por favor, rellena todos los campos para continuar.",
+      });
       return;
     }
+
     if (password !== confirmPassword) {
-      Alert.alert("Error", "Las contraseñas no coinciden");
+      Toast.show({
+        type: "warning",
+        text1: "Contraseñas diferentes",
+        text2: "Por favor, asegúrate de que las contraseñas coinciden.",
+      });
       return;
     }
 
     setLoading(true);
     try {
       await AuthService.signUp(name, email, password);
-      Alert.alert("¡Éxito!", "Cuenta creada correctamente.", [
-        { text: "Ir al Login", onPress: () => router.replace("/sign-in") }
-      ]);
+
+      Toast.show({
+        type: "success",
+        text1: "¡Cuenta creada!",
+        text2: "Tu registro se ha completado con éxito.",
+        visibilityTime: 2500,
+        onHide: () => {
+          router.replace("/sign-in");
+        },
+      });
     } catch (error: any) {
       const msg = error.response?.data?.message || "No se pudo crear la cuenta";
-      Alert.alert("Error", msg);
+
+      Toast.show({
+        type: "error",
+        text1: "Error de registro",
+        text2: msg,
+      });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView 
-      behavior={Platform.OS === "ios" ? "padding" : "height"} 
-      className="flex-1 bg-white"
-    >
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        
-        <View className="flex-1 px-6 justify-center py-8">
-          
+    <SafeAreaView className="flex-1 bg-slate-50">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        className="flex-1"
+      >
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
+          className="px-8 py-10"
+          showsVerticalScrollIndicator={false}
+        >
           <View className="items-center mb-10">
-            <Text className="text-4xl font-bold text-gray-900">Crear cuenta</Text>
-            <Text className="text-gray-500 mt-2 text-center text-lg">
+            <Text className="text-4xl font-black text-slate-900 tracking-tighter">
+              Crear cuenta
+            </Text>
+            <Text className="text-slate-500 mt-2 text-center font-medium">
               Únete para empezar a organizar tus tareas
             </Text>
           </View>
 
           <View>
-            <View className="mb-4">
-              <Text className="text-gray-700 font-semibold mb-2 ml-1">Nombre</Text>
-              <TextInput
-                className="bg-gray-100 p-4 rounded-2xl border border-gray-200 text-gray-800"
-                placeholder="Tu nombre completo"
-                value={name}
-                onChangeText={setName}
-              />
-            </View>
+            <AuthInput
+              label="Nombre completo"
+              icon={User}
+              placeholder="Tu nombre"
+              value={name}
+              onChangeText={setName}
+              autoCapitalize="words"
+            />
 
-            <View className="mb-4">
-              <Text className="text-gray-700 font-semibold mb-2 ml-1">Email</Text>
-              <TextInput
-                className="bg-gray-100 p-4 rounded-2xl border border-gray-200 text-gray-800"
-                placeholder="ejemplo@correo.com"
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                keyboardType="email-address"
-              />
-            </View>
+            <AuthInput
+              label="Email"
+              icon={Mail}
+              placeholder="ejemplo@correo.com"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+            />
 
-            <View className="mb-4">
-              <Text className="text-gray-700 font-semibold mb-2 ml-1">Contraseña</Text>
-              <TextInput
-                className="bg-gray-100 p-4 rounded-2xl border border-gray-200 text-gray-800"
-                placeholder="••••••••"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-              />
-            </View>
+            <AuthInput
+              label="Contraseña"
+              icon={Lock}
+              placeholder="••••••••"
+              value={password}
+              onChangeText={setPassword}
+              isPassword
+            />
 
-            <View className="mb-6">
-              <Text className="text-gray-700 font-semibold mb-2 ml-1">Confirmar Contraseña</Text>
-              <TextInput
-                className="bg-gray-100 p-4 rounded-2xl border border-gray-200 text-gray-800"
-                placeholder="••••••••"
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                secureTextEntry
-              />
-            </View>
+            <AuthInput
+              label="Confirmar Contraseña"
+              icon={Lock}
+              placeholder="••••••••"
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              isPassword
+            />
 
-            <TouchableOpacity 
-              activeOpacity={0.7}
+            <TouchableOpacity
               onPress={handleRegister}
               disabled={loading}
-              className={`py-4 rounded-2xl shadow-sm ${loading ? 'bg-blue-300' : 'bg-blue-600'}`}
+              style={{
+                backgroundColor: loading ? "#cbd5e1" : COLORS.primaryBlue,
+                shadowColor: COLORS.primaryBlue,
+                shadowOpacity: 0.3,
+                shadowRadius: 15,
+                elevation: 6,
+              }}
+              className="rounded-[24px] py-5 mt-6 items-center"
             >
               {loading ? (
                 <ActivityIndicator color="white" />
               ) : (
-                <Text className="text-white text-center font-bold text-lg">Registrarse</Text>
+                <Text className="text-white font-black text-lg">
+                  Registrarse
+                </Text>
               )}
             </TouchableOpacity>
 
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={() => router.push("/sign-in")}
-              className="mt-8 pb-4"
+              className="mt-8 mb-4"
             >
-              <Text className="text-center text-gray-600">
-                ¿Ya tienes cuenta? <Text className="text-blue-600 font-bold">Inicia sesión</Text>
+              <Text className="text-center text-slate-500 font-medium">
+                ¿Ya tienes cuenta?{" "}
+                <Text
+                  style={{ color: COLORS.primaryBlue }}
+                  className="font-black"
+                >
+                  Inicia sesión
+                </Text>
               </Text>
             </TouchableOpacity>
           </View>
-        </View>
-
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

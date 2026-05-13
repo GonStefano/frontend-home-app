@@ -9,10 +9,11 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import "react-native-reanimated";
 
-import { useColorScheme } from "@/components/useColorScheme";
 import { AuthProvider, useAuth } from "@/context/auth.context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ActivityIndicator } from "react-native";
+import Toast from "react-native-toast-message";
+import { toastConfig } from "@/components/Toasts";
 export { ErrorBoundary } from "expo-router";
 
 SplashScreen.preventAutoHideAsync();
@@ -59,7 +60,6 @@ function RootLayoutNav() {
           headerShadowVisible: false,
         }}
       >
-        {/* PANTALLAS DE AUTENTICACIÓN */}
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
         <Stack.Screen 
           name="sign-up" 
@@ -70,14 +70,11 @@ function RootLayoutNav() {
           }} 
         />
 
-        {/* NAVEGACIÓN PRINCIPAL (TABS) */}
-        {/* Forzamos headerShown: false siempre para que no salga el título "(tabs)" */}
         <Stack.Screen 
           name="(tabs)" 
           options={{ headerShown: false }} 
         />
 
-        {/* PANTALLAS FUERA DE TABS */}
         <Stack.Screen
           name="profile"
           options={{
@@ -86,6 +83,7 @@ function RootLayoutNav() {
           }}
         />
       </Stack>
+      <Toast config={toastConfig} />
     </ThemeProvider>
   );
 }

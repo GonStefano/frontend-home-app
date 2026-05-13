@@ -1,246 +1,428 @@
+import { COLORS } from "@/constants/Colors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Checkbox from "expo-checkbox";
-import { CalendarPlus, Repeat, Thermometer, Zap } from "lucide-react-native";
-import { useState } from "react";
+import {
+  AlertTriangle,
+  CalendarPlus,
+  CheckCircle2,
+  CloudRain,
+  Info,
+  Repeat,
+  Thermometer,
+  Zap,
+} from "lucide-react-native";
+import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Toast from "react-native-toast-message";
 import { useUserCity } from "../hooks/useUserCity";
 import { lightService } from "../services/light.services";
 import taskService from "../services/task.service";
 import { weatherService } from "../services/weather.service";
-import { CreateTaskDTO } from "../types/tasks.type";
 
+// --- TIPOS Y CONSTANTES ---
 const houseTasks = [
-  { id: "1", name: "Lavadora", icon: "🧺", description: "Gasta mucha luz" },
+  {
+    id: "1",
+    name: "Lavadora",
+    icon: "🧺",
+    description: "Gran consumo eléctrico. Evitar lluvia.",
+    energySensitive: true,
+    rainSensitive: true,
+    heatSensitive: false,
+  },
   {
     id: "2",
     name: "Planchar",
     icon: "💨",
-    description: "Evitar horas de calor",
+    description: "Consumo alto. Evitar calor extremo.",
+    energySensitive: true,
+    rainSensitive: false,
+    heatSensitive: true,
   },
-  { id: "3", name: "Fregar", icon: "🧼", description: "Mejor por la noche" },
   {
-    id: "4",
+    id: "3",
     name: "Regar plantas",
     icon: "🌱",
-    description: "Evitar horas de calor",
+    description: "No regar si va a llover.",
+    energySensitive: false,
+    rainSensitive: true,
+    heatSensitive: false,
+  },
+  {
+    id: "4",
+    name: "Mascota",
+    icon: "🐱",
+    description: "No depende de factores externos.",
+    energySensitive: false,
+    rainSensitive: false,
+    heatSensitive: false,
+  },
+  {
+    id: "5",
+    name: "Lavavajillas",
+    icon: "🍽️",
+    description: "Uso intensivo de luz y agua.",
+    energySensitive: true,
+    rainSensitive: false,
+    heatSensitive: false,
+  },
+  {
+    id: "6",
+    name: "Cristales",
+    icon: "🪟",
+    description: "Inútil si hay previsión de lluvia.",
+    energySensitive: false,
+    rainSensitive: true,
+    heatSensitive: false,
+  },
+  {
+    id: "7",
+    name: "Pasear",
+    icon: "🐕",
+    description: "Cuidado con lluvia y calor.",
+    energySensitive: false,
+    rainSensitive: true,
+    heatSensitive: true,
   },
 ];
 
 export default function TabTwoScreen() {
   const queryClient = useQueryClient();
-  const { city, isLoading: isLocationLoading } = useUserCity();
+  const { city } = useUserCity(); // Asumo que este hook existe
   const [selectedTask, setSelectedTask] = useState(houseTasks[0]);
-  const [selectedHour, setSelectedHour] = useState(new Date().getHours());
+  const [selectedHour, setSelectedHour] = useState(0);
   const [isChecked, setChecked] = useState(false);
 
-  const currentScore = 5;
-
-  const { data: currentPrice, isLoading } = useQuery({
+  // --- QUERIES ---
+  const { data: currentPrice, isLoading: priceLoading } = useQuery({
     queryKey: ["lightPrice", selectedHour],
     queryFn: () => lightService.getPriceByHour(selectedHour),
   });
 
-  const { data: weather, isLoading: isWeatherLoading } = useQuery({
+  const { data: weather, isLoading: weatherLoading } = useQuery({
     queryKey: ["weatherHour", city, selectedHour],
-
     queryFn: () => weatherService.getByHour(city!, selectedHour),
     enabled: !!city,
-    staleTime: 10 * 60 * 1000,
-    gcTime: 15 * 60 * 1000,
-
-    refetchInterval: 1800000,
   });
 
+  const {
+    score,
+    statusColor,
+    message,
+    icon: StatusIcon,
+  } = useMemo(() => {
+    if (!currentPrice || !weather)
+      return {
+        score: 50,
+        statusColor: "#64748b",
+        message: "Cargando...",
+        icon: Info,
+      };
+
+    let s = 100;
+    let reasons = [];
+
+    if (selectedTask.energySensitive && !currentPrice.esBarata) {
+      s -= 30;
+      reasons.push("Luz cara");
+    }
+    if (selectedTask.rainSensitive && weather.probabilidadLluvia > 40) {
+      s -= 50;
+      reasons.push("Riesgo lluvia");
+    }
+    if (selectedTask.heatSensitive && weather.temperatura > 30) {
+      s -= 20;
+      reasons.push("Mucho calor");
+    }
+
+    if (selectedTask.id === "4") s = 100;
+    const finalScore = Math.max(0, s);
+
+    if (finalScore >= 80)
+      return {
+        score: finalScore,
+        statusColor: COLORS.teal,
+        message: "¡Momento ideal!",
+        icon: CheckCircle2,
+      };
+    if (finalScore >= 50)
+      return {
+        score: finalScore,
+        statusColor: COLORS.warning,
+        message: reasons.join(", "),
+        icon: AlertTriangle,
+      };
+    return {
+      score: finalScore,
+      statusColor: COLORS.primaryBlue,
+      message: "Mejor espera",
+      icon: AlertTriangle,
+    };
+  }, [selectedTask, currentPrice, weather]);
+
+  // --- MUTATION ---
   const createTaskMutation = useMutation({
-    mutationFn: (nuevaTarea: CreateTaskDTO) => taskService.create(nuevaTarea),
+    mutationFn: (nuevaTarea: any) => taskService.create(nuevaTarea),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      Alert.alert(
-        "¡Programado!",
-        `${selectedTask.name} se ha añadido a tu agenda.`,
-      );
-    },
-    onError: (e) => {
-      Alert.alert("Error", "No se pudo conectar con el servidor." + e.message);
+      queryClient.invalidateQueries({ queryKey: ["tasks", "tasksCountToday"] });
+      Toast.show({
+        type: "success",
+        text1: "Programada!",
+        text2: "Tarea programada correctamente",
+      });
     },
   });
 
   const handleScheduleTask = () => {
-    const fechaProgramada = new Date();
-    fechaProgramada.setHours(selectedHour, 0, 0, 0);
+    const date = new Date();
+    date.setHours(selectedHour, 0, 0, 0);
     createTaskMutation.mutate({
       title: `${selectedTask.icon} ${selectedTask.name}`,
       description: selectedTask.description,
-      date: fechaProgramada,
+      date,
       recurrent: isChecked,
-      score: currentScore,
+      score,
     });
   };
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50">
-      <ScrollView className="p-4" showsVerticalScrollIndicator={false}>
-        {/* Cabecera */}
-        <View className="bg-white p-6 rounded-3xl shadow-sm mb-6 border border-slate-100">
-          <Text className="text-3xl font-bold text-center text-slate-800">
-            Tareas del Hogar
+      <ScrollView className="p-5" showsVerticalScrollIndicator={false}>
+        {/* Cabecera Header */}
+        <View className="mb-8 mt-2">
+          <Text className="text-4xl font-black text-slate-900 tracking-tighter">
+            Smart Home
           </Text>
-          <Text className="text-center text-slate-500 mt-2">
-            Optimiza según temperatura y luz 💡
+          <Text className="text-slate-500 font-medium text-lg">
+            Optimiza tus tareas diarias
           </Text>
         </View>
 
-        {/* 1. Selección de Tarea */}
-        <Text className="text-lg font-bold mb-3 ml-1 text-slate-700">
-          1. Selecciona Tarea
-        </Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="flex-row mb-6"
-        >
-          {houseTasks.map((task) => (
-            <TouchableOpacity
-              key={task.id}
-              onPress={() => setSelectedTask(task)}
-              className={`mr-3 p-4 rounded-2xl border-2 w-40 ${
-                selectedTask.id === task.id
-                  ? "border-blue-500 bg-blue-50"
-                  : "border-white bg-white"
-              }`}
-            >
-              <Text className="text-3xl mb-2">{task.icon}</Text>
-              <Text className="font-bold text-slate-800">{task.name}</Text>
-              <Text className="text-xs text-slate-500" numberOfLines={1}>
-                {task.description}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        {/* 2. Programar Hora y Score */}
-        <View className="bg-white p-5 rounded-3xl shadow-sm mb-6 border border-slate-100">
-          <View className="flex-row justify-between items-center mb-4">
-            <Text className="text-lg font-bold text-slate-700">
-              2. Programar hora
-            </Text>
-            <View className="bg-blue-100 px-3 py-1 rounded-full">
-              <Text className="text-blue-600 font-bold">{selectedHour}:00</Text>
-            </View>
-          </View>
-
-          {/* Selector de horas */}
+        {/* 1. SELECCIÓN DE TAREA */}
+        <View className="mb-8">
+          <Text className="text-xs font-black uppercase tracking-widest text-slate-400 mb-4 ml-1">
+            1. ¿Qué quieres hacer?
+          </Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            className="mb-4"
+            className="flex-row"
           >
-            {Array.from({ length: 24 }, (_, i) => i).map((h) => (
-              <TouchableOpacity
-                key={h}
-                onPress={() => setSelectedHour(h)}
-                className={`w-12 h-12 items-center justify-center rounded-xl mr-2 ${
-                  selectedHour === h ? "bg-blue-500" : "bg-slate-100"
-                }`}
-              >
-                <Text
-                  className={
-                    selectedHour === h
-                      ? "text-white font-bold"
-                      : "text-slate-600"
-                  }
+            {houseTasks.map((task) => {
+              const isSelected = selectedTask.id === task.id;
+              return (
+                <TouchableOpacity
+                  key={task.id}
+                  onPress={() => setSelectedTask(task)}
+                  activeOpacity={0.7}
+                  style={{
+                    shadowColor: isSelected ? COLORS.primaryBlue : "#000",
+                    shadowOpacity: isSelected ? 0.15 : 0.05,
+                    shadowRadius: 8,
+                    elevation: isSelected ? 4 : 2,
+                    borderColor: isSelected
+                      ? COLORS.primaryBlue
+                      : "transparent",
+                  }}
+                  className={`mr-4 p-5 rounded-[32px] w-36 border-2 bg-white`}
                 >
-                  {h}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <View
+                    style={{
+                      backgroundColor: isSelected
+                        ? `${COLORS.lightBlue}20`
+                        : "#f1f5f9",
+                    }}
+                    className="w-12 h-12 rounded-2xl items-center justify-center mb-3"
+                  >
+                    <Text className="text-2xl">{task.icon}</Text>
+                  </View>
+                  <Text
+                    style={{
+                      color: isSelected ? COLORS.primaryBlue : "#1e293b",
+                    }}
+                    className="font-bold text-base"
+                  >
+                    {task.name}
+                  </Text>
+                  <Text
+                    className="text-[10px] text-slate-400 mt-1"
+                    numberOfLines={2}
+                  >
+                    {task.description}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </ScrollView>
+        </View>
 
-          <View className="flex-col gap-0">
-            <View className="bg-green-50 p-4 rounded-2xl border border-green-100 flex-row justify-between items-center">
-              <View>
-                <View className="flex-row items-center mb-1">
-                  <Thermometer size={16} color="#10b981" />
-                  <Text className="text-green-800 ml-1 text-xs">
-                    Ideal para secado rápido
-                  </Text>
-                </View>
-                <View className="flex-row items-center">
-                  <Zap size={16} color="#10b981" />
-                  <Text className="text-green-800 ml-1 text-xs">
-                    Franja de luz económica
-                  </Text>
-                </View>
-              </View>
-              <View className="items-center">
-                <Text className="text-3xl font-black text-green-600">
-                  {currentScore}
-                </Text>
-                <Text className="text-[8px] text-green-600 uppercase font-bold">
-                  Score
-                </Text>
-              </View>
-            </View>
-
-            <View className="flex-row gap-3 mb-3">
-              <View className="flex-1 bg-yellow-50 p-4 rounded-3xl border border-yellow-100 items-center justify-center">
-                <Zap size={20} color="#eab308" />
-                <Text className="text-yellow-600 text-xs font-bold uppercase mt-1">
-                  Luz
-                </Text>
-                <Text className="text-xl font-black text-yellow-700">
-                  {currentPrice?.precio}€
-                </Text>
-                <Text className="text-[10px] text-yellow-600/70">por kWh</Text>
-              </View>
-
-              <View className="flex-1 bg-blue-50 p-4 rounded-3xl border border-blue-100 items-center justify-center">
-                <Thermometer size={20} color="#3b82f6" />
-                <Text className="text-blue-600 text-xs font-bold uppercase mt-1">
-                  Clima
-                </Text>
-                <Text className="text-xl font-black text-blue-700">
-                  {weather?.temperatura}°C
-                </Text>
-                <Text className="text-[10px] text-blue-600/70">Despejado</Text>
-              </View>
+        <View className="bg-white p-6 rounded-[40px] shadow-2xl shadow-slate-200 border border-slate-100">
+          <View className="flex-row justify-between items-center mb-6">
+            <Text className="text-lg font-black text-slate-800">
+              2. Programar
+            </Text>
+            <View
+              style={{ backgroundColor: COLORS.primaryBlue }}
+              className="px-4 py-2 rounded-2xl"
+            >
+              <Text className="text-white font-bold">{selectedHour}:00h</Text>
             </View>
           </View>
 
-          <View className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex-row justify-between items-center mt-3">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="mb-8"
+          >
+            {Array.from({ length: 24 }, (_, i) => i).map((h) => {
+              const isSelected = selectedHour === h;
+              return (
+                <TouchableOpacity
+                  key={h}
+                  onPress={() => setSelectedHour(h)}
+                  style={{
+                    backgroundColor: isSelected
+                      ? COLORS.primaryBlue
+                      : "#f8fafc",
+                    shadowColor: isSelected
+                      ? COLORS.primaryBlue
+                      : "transparent",
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: isSelected ? 0.3 : 0,
+                    shadowRadius: 5,
+                    elevation: isSelected ? 5 : 0,
+                  }}
+                  className="w-14 h-14 items-center justify-center rounded-full mr-3"
+                >
+                  <Text
+                    className={`font-black ${isSelected ? "text-white" : "text-slate-400"}`}
+                  >
+                    {h}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          <View
+            style={{
+              backgroundColor: `${statusColor}10`,
+              borderColor: `${statusColor}30`,
+            }}
+            className="p-6 rounded-[32px] border-2 flex-row items-center justify-between mb-6"
+          >
+            <View className="flex-1">
+              <View className="flex-row items-center mb-1">
+                <StatusIcon size={18} color={statusColor} />
+                <Text
+                  style={{ color: statusColor }}
+                  className="font-black uppercase text-[10px] tracking-widest ml-2"
+                >
+                  {message}
+                </Text>
+              </View>
+              <Text className="text-slate-800 text-[11px] font-medium leading-4">
+                Puntuación basada en coste energético y previsión de clima.
+              </Text>
+            </View>
+            <View className="items-center ml-4">
+              <Text
+                style={{ color: statusColor }}
+                className="text-4xl font-black italic"
+              >
+                {score}
+              </Text>
+              <Text
+                style={{ color: statusColor }}
+                className="text-[8px] font-black uppercase"
+              >
+                puntos
+              </Text>
+            </View>
+          </View>
+
+          <View className="flex-row space-x-3 mb-6">
+            <View className="flex-1 bg-slate-50 p-4 rounded-3xl border border-slate-100 items-center">
+              <Zap
+                size={18}
+                color={currentPrice?.esBarata ? COLORS.teal : COLORS.warning}
+              />
+              <Text className="text-[9px] font-black text-slate-400 uppercase mt-2">
+                Energía
+              </Text>
+              <Text className="text-xs font-black text-slate-800 mt-1">
+                {currentPrice?.precio}€
+              </Text>
+            </View>
+            <View className="flex-1 bg-slate-50 p-4 rounded-3xl border border-slate-100 items-center">
+              <Thermometer size={18} color={COLORS.lightBlue} />
+              <Text className="text-[9px] font-black text-slate-400 uppercase mt-2">
+                Clima
+              </Text>
+              <Text className="text-xs font-black text-slate-800 mt-1">
+                {weather?.temperatura}°C
+              </Text>
+            </View>
+            <View className="flex-1 bg-slate-50 p-4 rounded-3xl border border-slate-100 items-center">
+              <CloudRain size={18} color={COLORS.primaryBlue} />
+              <Text className="text-[9px] font-black text-slate-400 uppercase mt-2">
+                Lluvia
+              </Text>
+              <Text className="text-xs font-black text-slate-800 mt-1">
+                {weather?.probabilidadLluvia}%
+              </Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            onPress={() => setChecked(!isChecked)}
+            activeOpacity={0.8}
+            className="flex-row items-center justify-between p-5 bg-slate-50 rounded-2xl border border-slate-100 mb-6"
+          >
             <View className="flex-row items-center">
-              <Repeat size={18} color="#64748b" className="mr-2" />
-              <Text className="text-slate-700">¿Tarea recurrente?</Text>
+              <View className="bg-white p-2 rounded-xl mr-3 shadow-sm">
+                <Repeat size={18} color={COLORS.primaryBlue} />
+              </View>
+              <Text className="text-slate-700 font-bold">
+                ¿Tarea recurrente?
+              </Text>
             </View>
             <Checkbox
               value={isChecked}
               onValueChange={setChecked}
-              color={isChecked ? "#2563eb" : undefined}
+              color={isChecked ? COLORS.primaryBlue : undefined}
             />
-          </View>
+          </TouchableOpacity>
 
           <TouchableOpacity
             onPress={handleScheduleTask}
             disabled={createTaskMutation.isPending}
-            className={`mt-5 p-4 rounded-2xl flex-row justify-center items-center ${
-              createTaskMutation.isPending ? "bg-blue-300" : "bg-blue-600"
-            }`}
+            style={{
+              backgroundColor: createTaskMutation.isPending
+                ? "#cbd5e1"
+                : COLORS.primaryBlue,
+              shadowColor: COLORS.primaryBlue,
+              shadowOpacity: 0.3,
+              shadowRadius: 15,
+              shadowOffset: { width: 0, height: 8 },
+              elevation: 6,
+            }}
+            className={`p-6 rounded-3xl flex-row justify-center items-center`}
           >
             {createTaskMutation.isPending ? (
               <ActivityIndicator color="white" />
             ) : (
               <>
-                <CalendarPlus size={20} color="white" />
-                <Text className="text-white font-bold ml-2 text-lg">
-                  Confirmar y Guardar
+                <CalendarPlus size={22} color="white" />
+                <Text className="text-white font-black ml-3 text-lg">
+                  Añadir a mi Agenda
                 </Text>
               </>
             )}

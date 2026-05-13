@@ -1,46 +1,59 @@
+import { AuthInput } from "@/components/PasswordInput";
+import { COLORS } from "@/constants/Colors";
+import { useAuth } from "@/context/auth.context";
 import { useRouter } from "expo-router";
-import * as SecureStore from "expo-secure-store";
-import { Eye, EyeOff, Lock, LogIn, Mail } from "lucide-react-native";
+import { Lock, LogIn, Mail } from "lucide-react-native";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Toast from "react-native-toast-message";
 import AuthService from "./services/auth.service";
-import { useAuth } from "@/context/auth.context";
 
 export default function SignInScreen() {
-  const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const {signIn} = useAuth();
+  const { signIn } = useAuth();
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert("Error", "Por favor, rellena todos los campos");
+      Toast.show({
+        type: "warning",
+        text1: "Campos incompletos",
+        text2: "Por favor, rellena todos los campos para continuar.",
+      });
       return;
     }
 
     setLoading(true);
     try {
       const response = await AuthService.login(email, password);
-
-      console.log("Token recibido:", response.token);
       await signIn(response.token);
+
+      Toast.show({
+        type: "success",
+        text1: "¡Bienvenido de nuevo!",
+        text2: "Sesión iniciada correctamente.",
+      });
+
       router.replace("/(tabs)");
     } catch (error: any) {
       const mensaje =
         error.response?.data?.message || "Error al conectar con el servidor";
-      Alert.alert("Error de inicio de sesión", mensaje);
+
+      Toast.show({
+        type: "error",
+        text1: "Error de inicio de sesión",
+        text2: mensaje,
+      });
     } finally {
       setLoading(false);
     }
@@ -52,88 +65,77 @@ export default function SignInScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         className="flex-1 px-8 justify-center"
       >
-        <View className="items-center mb-10">
-          <View className="bg-blue-500 p-4 rounded-3xl mb-4 shadow-lg shadow-blue-200">
-            <LogIn color="white" size={32} />
+        <View className="items-center mb-12">
+          <View
+            style={{ backgroundColor: `${COLORS.primaryBlue}15` }}
+            className="p-6 rounded-[35px] mb-6"
+          >
+            <LogIn color={COLORS.primaryBlue} size={40} strokeWidth={2.5} />
           </View>
-          <Text className="text-3xl font-black text-slate-800">Bienvenido</Text>
-          <Text className="text-slate-500 mt-2 text-center">
+          <Text className="text-4xl font-black text-slate-900 tracking-tighter">
+            Bienvenido
+          </Text>
+          <Text className="text-slate-500 mt-2 text-center font-medium px-4">
             Gestiona tu hogar de forma eficiente y ahorra en tu factura.
           </Text>
         </View>
 
-        <View className="gap-y-4">
-          <View>
-            <Text className="text-slate-700 font-bold mb-2 ml-1">
-              Correo electrónico
+        <View>
+          <AuthInput
+            label="Correo electrónico"
+            icon={Mail}
+            placeholder="ejemplo@correo.com"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+          />
+
+          <AuthInput
+            label="Contraseña"
+            icon={Lock}
+            placeholder="••••••••"
+            value={password}
+            onChangeText={setPassword}
+            isPassword
+          />
+
+          <TouchableOpacity className="mt-1 self-end">
+            <Text
+              style={{ color: COLORS.primaryBlue }}
+              className="font-bold text-xs"
+            >
+              ¿Olvidaste tu contraseña?
             </Text>
-            <View className="flex-row items-center bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm shadow-slate-100">
-              <Mail size={20} color="#64748b" />
-              <TextInput
-                placeholder="ejemplo@correo.com"
-                placeholderTextColor="#94a3b8"
-                className="flex-1 ml-3 text-slate-800"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                value={email}
-                onChangeText={setEmail}
-              />
-            </View>
-          </View>
-
-          <View>
-            <Text className="text-slate-700 font-bold mb-2 ml-1">
-              Contraseña
-            </Text>
-            <View className="flex-row items-center bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm shadow-slate-100">
-              <Lock size={20} color="#64748b" />
-
-              <TextInput
-                placeholder="••••••••"
-                placeholderTextColor="#94a3b8"
-                // Si showPassword es true, secureTextEntry es false
-                secureTextEntry={!showPassword}
-                className="flex-1 ml-3 text-slate-800"
-                value={password}
-                onChangeText={setPassword}
-              />
-
-              {/* Botón para alternar visibilidad */}
-              <TouchableOpacity
-                onPress={() => setShowPassword(!showPassword)}
-                activeOpacity={0.7}
-              >
-                {showPassword ? (
-                  <EyeOff size={20} color="#64748b" />
-                ) : (
-                  <Eye size={20} color="#64748b" />
-                )}
-              </TouchableOpacity>
-            </View>
-            <TouchableOpacity className="mt-2 self-end">
-              <Text className="text-blue-500 font-semibold text-xs">
-                ¿Olvidaste tu contraseña?
-              </Text>
-            </TouchableOpacity>
-          </View>
+          </TouchableOpacity>
 
           <TouchableOpacity
             onPress={handleLogin}
             disabled={loading}
-            className="bg-blue-600 rounded-2xl py-4 mt-4 items-center"
+            style={{
+              backgroundColor: loading ? "#cbd5e1" : COLORS.primaryBlue,
+              shadowColor: COLORS.primaryBlue,
+              shadowOpacity: 0.3,
+              shadowRadius: 15,
+              elevation: 6,
+            }}
+            className="rounded-[24px] py-5 mt-8 items-center"
           >
             {loading ? (
               <ActivityIndicator color="white" />
             ) : (
-              <Text className="text-white font-bold text-lg">Entrar</Text>
+              <Text className="text-white font-black text-lg">Entrar</Text>
             )}
           </TouchableOpacity>
         </View>
 
         <View className="mt-10 flex-row justify-center">
-          <Text className="text-slate-500">¿No tienes cuenta? </Text>
+          <Text className="text-slate-500 font-medium">
+            ¿No tienes cuenta?{" "}
+          </Text>
           <TouchableOpacity onPress={() => router.push("/sign-up")}>
-            <Text className="text-blue-600 font-bold">Regístrate</Text>
+            <Text style={{ color: COLORS.primaryBlue }} className="font-black">
+              Regístrate
+            </Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

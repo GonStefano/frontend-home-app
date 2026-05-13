@@ -8,6 +8,7 @@ export type Tasks = {
   date: Date;
   recurrent: boolean;
   score: number | null;
+  user: { name: string };
 };
 
 export type CreateTaskDTO = {
