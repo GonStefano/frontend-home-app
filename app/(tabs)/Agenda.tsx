@@ -4,7 +4,13 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect } from "expo-router";
 import { CalendarIcon, Clock, Plus, X } from "lucide-react-native";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -61,7 +67,18 @@ export default function TabOneScreen() {
   const queryClient = useQueryClient();
   const scrollViewRef = useRef<ScrollView>(null);
 
-  const hoyISO = toLocalDateString(new Date());
+  const [ahora, setAhora] = useState(() => new Date());
+  useEffect(() => {
+    const now = new Date();
+    const manana = new Date(now);
+    manana.setDate(manana.getDate() + 1);
+    manana.setHours(0, 0, 0, 0);
+    const msHastaManana = manana.getTime() - now.getTime();
+    const timer = setTimeout(() => setAhora(new Date()), msHastaManana);
+    return () => clearTimeout(timer);
+  }, [ahora]);
+
+  const hoyISO = useMemo(() => toLocalDateString(ahora), [ahora]);
   const [diaSeleccionado, setDiaSeleccionado] = useState(hoyISO);
 
   const [showForm, setShowForm] = useState(false);
@@ -73,11 +90,6 @@ export default function TabOneScreen() {
   const [showPicker, setShowPicker] = useState(false);
 
   const semana = useMemo(() => generarDias(new Date()), []);
-  useFocusEffect(
-    useCallback(() => {
-      irAHoy();
-    }, []),
-  );
 
   const { width: screenWidth } = useWindowDimensions();
 
@@ -144,14 +156,15 @@ export default function TabOneScreen() {
     if (!Array.isArray(tareas)) return [];
 
     return tareas.filter((t) => {
-      return toLocalDateString(t.date) === diaSeleccionado;
+      return toLocalDateString(t.date) === diaSeleccionado || t.recurrent;
     });
   }, [tareas, diaSeleccionado]);
 
   const createTaskMutation = useMutation({
     mutationFn: (nuevaTarea: CreateTaskDTO) => taskService.create(nuevaTarea),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks", "tasksCountToday"] });
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["tasksCountToday"] });
 
       setShowForm(false);
       setTitulo("");
@@ -176,7 +189,8 @@ export default function TabOneScreen() {
   const deleteTaskMutation = useMutation({
     mutationFn: (taskId: string) => taskService.delete(taskId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks", "tasksCountToday"] });
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["tasksCountToday"] });
     },
     onError: () => {
       Toast.show({
@@ -214,7 +228,6 @@ export default function TabOneScreen() {
             <Text className="text-3xl font-black text-slate-900 tracking-tight">
               Mi Agenda
             </Text>
-            {/* Mes General de la cabecera */}
             <Text
               style={{ color: COLORS.primaryBlue }}
               className="font-black text-xs uppercase tracking-[2px] mt-1"
@@ -253,7 +266,6 @@ export default function TabOneScreen() {
         >
           {semana.map((dia) => {
             const esSeleccionado = diaSeleccionado === dia.fecha;
-            // Lógica de tieneTarea... (la que ya tenías)
             const tieneTarea =
               Array.isArray(tareas) &&
               tareas.some((t) => toLocalDateString(t.date) === dia.fecha);
@@ -264,7 +276,7 @@ export default function TabOneScreen() {
                 onPress={() => setDiaSeleccionado(dia.fecha)}
                 style={{
                   width: ITEM_WIDTH,
-                  height: 100, // Aumentamos un poco el alto para el mes
+                  height: 100,
                   marginRight: ITEM_MARGIN,
                   backgroundColor: esSeleccionado
                     ? COLORS.primaryBlue
@@ -276,7 +288,6 @@ export default function TabOneScreen() {
                 }}
                 className="items-center justify-center rounded-[24px]"
               >
-                {/* Visualización del MES en la tarjeta */}
                 <Text
                   className={`${esSeleccionado ? "text-white/60" : "text-slate-300"} text-[8px] uppercase font-black`}
                 >
@@ -309,7 +320,6 @@ export default function TabOneScreen() {
         </ScrollView>
       </View>
 
-      {/* --- 3. LISTA DE TAREAS --- */}
       <View className="flex-1 bg-white rounded-t-[50px] shadow-2xl p-6 border-t border-slate-100">
         <View className="flex-row items-center mb-6 ml-2">
           <View
@@ -362,7 +372,7 @@ export default function TabOneScreen() {
                 title={tarea.title}
                 description={tarea.description}
                 date={tarea.date}
-                userName={tarea.user.name}
+                userName={tarea.user?.name ?? "Usuario"}
                 onDelete={() => deleteTaskMutation.mutate(tarea.id)}
               />
             ))
@@ -370,7 +380,6 @@ export default function TabOneScreen() {
         </ScrollView>
       </View>
 
-      {/* --- 4. BOTÓN FLOTANTE (FAB) --- */}
       {!showForm && (
         <TouchableOpacity
           onPress={() => setShowForm(true)}
@@ -387,7 +396,6 @@ export default function TabOneScreen() {
         </TouchableOpacity>
       )}
 
-      {/* --- 5. MODAL NUEVA TAREA --- */}
       <Modal animationType="slide" transparent={true} visible={showForm}>
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <View className="flex-1 justify-end bg-black/60">
@@ -396,7 +404,6 @@ export default function TabOneScreen() {
             >
               <View className="bg-white rounded-t-[40px] shadow-2xl">
                 <View className="p-8 pb-10">
-                  {/* Handle del modal */}
                   <View className="w-12 h-1.5 bg-slate-200 rounded-full self-center mb-8" />
 
                   <View className="flex-row justify-between items-center mb-6">
@@ -411,7 +418,6 @@ export default function TabOneScreen() {
                     </TouchableOpacity>
                   </View>
 
-                  {/* Inputs */}
                   <View className="space-y-4">
                     <TextInput
                       value={titulo}
@@ -433,7 +439,6 @@ export default function TabOneScreen() {
                     />
                   </View>
 
-                  {/* Selector Fecha/Hora */}
                   <View className="mt-6 mb-8">
                     <Text className="text-slate-400 mb-3 ml-1 text-[10px] font-black uppercase tracking-widest">
                       Programación
@@ -510,7 +515,6 @@ export default function TabOneScreen() {
                     )}
                   </View>
 
-                  {/* Botón de Acción */}
                   <TouchableOpacity
                     onPress={handleCreateTask}
                     disabled={createTaskMutation.isPending}

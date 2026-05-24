@@ -1,23 +1,20 @@
 import FontAwesome from "@expo/vector-icons/FontAwesome";
-import {
-  DefaultTheme,
-  ThemeProvider
-} from "@react-navigation/native";
+import { DefaultTheme, ThemeProvider } from "@react-navigation/native";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import "react-native-reanimated";
 
+import { toastConfig } from "@/components/Toasts";
 import { AuthProvider, useAuth } from "@/context/auth.context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ActivityIndicator } from "react-native";
 import Toast from "react-native-toast-message";
-import { toastConfig } from "@/components/Toasts";
 export { ErrorBoundary } from "expo-router";
 
 SplashScreen.preventAutoHideAsync();
-
+const queryClient = new QueryClient();
 export default function RootLayout() {
   const [loaded, error] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
@@ -33,7 +30,7 @@ export default function RootLayout() {
       SplashScreen.hideAsync();
     }
   }, [loaded]);
-  const queryClient = new QueryClient();
+
   if (!loaded) return null;
 
   return (
@@ -46,7 +43,7 @@ export default function RootLayout() {
 }
 
 function RootLayoutNav() {
- const { token, isLoading } = useAuth();
+  const { token, isLoading } = useAuth();
 
   if (isLoading) return <ActivityIndicator size="large" />;
 
@@ -61,19 +58,16 @@ function RootLayoutNav() {
         }}
       >
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-        <Stack.Screen 
-          name="sign-up" 
-          options={{ 
-            headerShown: true, 
+        <Stack.Screen
+          name="sign-up"
+          options={{
+            headerShown: true,
             title: "Registro",
-            headerTitleAlign: "center" 
-          }} 
+            headerTitleAlign: "center",
+          }}
         />
 
-        <Stack.Screen 
-          name="(tabs)" 
-          options={{ headerShown: false }} 
-        />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 
         <Stack.Screen
           name="profile"

@@ -15,6 +15,7 @@ import {
   Thermometer,
   Zap,
 } from "lucide-react-native";
+import { useMemo } from "react";
 import {
   ActivityIndicator,
   ScrollView,
@@ -55,15 +56,18 @@ export default function TabTwoScreen() {
     staleTime: 150000,
   });
 
-  const tasksToday = tasks?.filter((task) => {
-    const taskDate = new Date(task.date);
+  const tasksToday = useMemo(() => {
+    if (!tasks) return [];
     const today = new Date();
-    return (
-      taskDate.getDate() === today.getDate() &&
-      taskDate.getMonth() === today.getMonth() &&
-      taskDate.getFullYear() === today.getFullYear()
-    );
-  });
+    return tasks.filter((task) => {
+      const taskDate = new Date(task.date);
+      return (
+        taskDate.getDate() === today.getDate() &&
+        taskDate.getMonth() === today.getMonth() &&
+        taskDate.getFullYear() === today.getFullYear()
+      );
+    });
+  }, [tasks]);
 
   const { data: tasksCountToday, isLoading: isTasksCountLoading } = useQuery({
     queryKey: ["tasksCountToday"],
@@ -214,7 +218,7 @@ export default function TabTwoScreen() {
                   style={{ color: COLORS.teal }}
                   className="text-2xl font-black"
                 >
-                  {lightPrice?.hora ? "Barata" : "Cara"}
+                  {lightPrice?.esBarata ? "Barata" : "Cara"}
                 </Text>
                 <Text
                   style={{ color: COLORS.teal }}
@@ -334,7 +338,7 @@ export default function TabTwoScreen() {
                   title={task.title}
                   description={task.description}
                   date={task.date}
-                  userName="Pedro"
+                  userName={task.user?.name ?? user?.name ?? "Usuario"}
                   color={COLORS.primaryBlue}
                 />
               ))}

@@ -7,7 +7,6 @@ import { useClientOnlyValue } from "@/components/useClientOnlyValue";
 import { useColorScheme } from "@/components/useColorScheme";
 import Colors from "@/constants/Colors";
 import { useAuth } from "@/context/auth.context";
-import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import taskService from "../services/task.service";
 
@@ -64,15 +63,6 @@ export default function TabLayout() {
               </TouchableOpacity>
             </Link>
           ),
-          headerLeft: () => (
-            <TouchableOpacity onPress={() => console.log("Ajustes")}>
-              <Ionicons
-                name="settings-outline"
-                size={24}
-                style={{ marginLeft: 15 }}
-              />
-            </TouchableOpacity>
-          ),
         }}
       />
       <Tabs.Screen
@@ -82,9 +72,11 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => (
             <TabBarIcon name="calendar" color={color} />
           ),
-
           headerShown: false,
-          tabBarBadge: tasksCountToday?.count,
+          tabBarBadge:
+            !isTasksCountLoading && tasksCountToday && tasksCountToday.count > 0
+              ? tasksCountToday.count
+              : undefined,
         }}
       />
       <Tabs.Screen

@@ -99,15 +99,6 @@ export default function SignInScreen() {
             isPassword
           />
 
-          <TouchableOpacity className="mt-1 self-end">
-            <Text
-              style={{ color: COLORS.primaryBlue }}
-              className="font-bold text-xs"
-            >
-              ¿Olvidaste tu contraseña?
-            </Text>
-          </TouchableOpacity>
-
           <TouchableOpacity
             onPress={handleLogin}
             disabled={loading}

@@ -17,7 +17,7 @@ import {
   ScrollView,
   Text,
   TouchableOpacity,
-  View
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
@@ -25,14 +25,15 @@ import { useUserCity } from "../hooks/useUserCity";
 import { lightService } from "../services/light.services";
 import taskService from "../services/task.service";
 import { weatherService } from "../services/weather.service";
+import { CreateTaskDTO } from "../types/tasks.type";
 
-// --- TIPOS Y CONSTANTES ---
 const houseTasks = [
   {
     id: "1",
     name: "Lavadora",
     icon: "🧺",
-    description: "Gran consumo eléctrico. Evitar lluvia.",
+    description:
+      "Ponla en horas valle para ahorrar y vigila el cielo si vas a tender fuera.",
     energySensitive: true,
     rainSensitive: true,
     heatSensitive: false,
@@ -41,7 +42,8 @@ const houseTasks = [
     id: "2",
     name: "Planchar",
     icon: "💨",
-    description: "Consumo alto. Evitar calor extremo.",
+    description:
+      "Alto consumo eléctrico. Evita acumular ropa en días de calor extremo.",
     energySensitive: true,
     rainSensitive: false,
     heatSensitive: true,
@@ -50,7 +52,8 @@ const houseTasks = [
     id: "3",
     name: "Regar plantas",
     icon: "🌱",
-    description: "No regar si va a llover.",
+    description:
+      "Dales de beber, a menos que la madre naturaleza se encargue hoy.",
     energySensitive: false,
     rainSensitive: true,
     heatSensitive: false,
@@ -59,7 +62,8 @@ const houseTasks = [
     id: "4",
     name: "Mascota",
     icon: "🐱",
-    description: "No depende de factores externos.",
+    description:
+      "Tu mejor amigo te necesita siempre, sin importar el tiempo ni la factura.",
     energySensitive: false,
     rainSensitive: false,
     heatSensitive: false,
@@ -68,7 +72,7 @@ const houseTasks = [
     id: "5",
     name: "Lavavajillas",
     icon: "🍽️",
-    description: "Uso intensivo de luz y agua.",
+    description: "Llénalo al máximo y prográmalo cuando la luz sea más barata.",
     energySensitive: true,
     rainSensitive: false,
     heatSensitive: false,
@@ -77,7 +81,8 @@ const houseTasks = [
     id: "6",
     name: "Cristales",
     icon: "🪟",
-    description: "Inútil si hay previsión de lluvia.",
+    description:
+      "No te esfuerces en dejarlos relucientes si hay previsión de tormenta.",
     energySensitive: false,
     rainSensitive: true,
     heatSensitive: false,
@@ -86,21 +91,91 @@ const houseTasks = [
     id: "7",
     name: "Pasear",
     icon: "🐕",
-    description: "Cuidado con lluvia y calor.",
+    description:
+      "Un buen paseo viene bien, pero cuidado con el suelo ardiente o los chaparrones.",
     energySensitive: false,
     rainSensitive: true,
+    heatSensitive: true,
+  },
+  {
+    id: "8",
+    name: "Barrer",
+    icon: "🧹",
+    description:
+      "Rápido, analógico y eficaz. Ideal para mantener la casa al día en cualquier momento.",
+    energySensitive: false,
+    rainSensitive: false,
+    heatSensitive: false,
+  },
+  {
+    id: "9",
+    name: "Fregar el suelo",
+    icon: "🪣",
+    description:
+      "Suelo brillante. Si el día está muy húmedo o lluvioso, tardará una eternidad en secar.",
+    energySensitive: false,
+    rainSensitive: true,
+    heatSensitive: false,
+  },
+  {
+    id: "10",
+    name: "Lavar platos",
+    icon: "🧽",
+    description:
+      "Para lo que no entra en el lavavajillas. Un clásico que no depende del clima.",
+    energySensitive: false,
+    rainSensitive: false,
+    heatSensitive: false,
+  },
+  {
+    id: "11",
+    name: "Hacer la comida",
+    icon: "🍳",
+    description:
+      "¡A los fogones! Cocinar con horno o vitro consume bastante y da mucho calor en verano.",
+    energySensitive: true,
+    rainSensitive: false,
+    heatSensitive: true,
+  },
+  {
+    id: "12",
+    name: "Detox tecnológico",
+    icon: "📵",
+    description:
+      "Apaga las pantallas un rato para conectar con la familia y ahorrar energía real.",
+    energySensitive: false,
+    rainSensitive: false,
+    heatSensitive: false,
+  },
+  {
+    id: "13",
+    name: "Ordenar",
+    icon: "🧸",
+    description:
+      "Cada cosa a su sitio. Una casa organizada es sinónimo de una mente tranquila.",
+    energySensitive: false,
+    rainSensitive: false,
+    heatSensitive: false,
+  },
+  {
+    id: "14",
+    name: "Sacar la basura",
+    icon: "🗑️",
+    description:
+      "No lo dejes para mañana, especialmente si el calor aprieta y hay orgánico.",
+    energySensitive: false,
+    rainSensitive: false,
     heatSensitive: true,
   },
 ];
 
 export default function TabTwoScreen() {
   const queryClient = useQueryClient();
-  const { city } = useUserCity(); // Asumo que este hook existe
+  const { city } = useUserCity(); 
   const [selectedTask, setSelectedTask] = useState(houseTasks[0]);
-  const [selectedHour, setSelectedHour] = useState(0);
+  const [selectedHour, setSelectedHour] = useState(new Date().getHours());
   const [isChecked, setChecked] = useState(false);
 
-  // --- QUERIES ---
   const { data: currentPrice, isLoading: priceLoading } = useQuery({
     queryKey: ["lightPrice", selectedHour],
     queryFn: () => lightService.getPriceByHour(selectedHour),
@@ -167,11 +242,11 @@ export default function TabTwoScreen() {
     };
   }, [selectedTask, currentPrice, weather]);
 
-  // --- MUTATION ---
   const createTaskMutation = useMutation({
-    mutationFn: (nuevaTarea: any) => taskService.create(nuevaTarea),
+    mutationFn: (nuevaTarea: CreateTaskDTO) => taskService.create(nuevaTarea),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tasks", "tasksCountToday"] });
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["tasksCountToday"] });
       Toast.show({
         type: "success",
         text1: "Programada!",
@@ -195,7 +270,6 @@ export default function TabTwoScreen() {
   return (
     <SafeAreaView className="flex-1 bg-slate-50">
       <ScrollView className="p-5" showsVerticalScrollIndicator={false}>
-        {/* Cabecera Header */}
         <View className="mb-8 mt-2">
           <Text className="text-4xl font-black text-slate-900 tracking-tighter">
             Smart Home
@@ -357,27 +431,43 @@ export default function TabTwoScreen() {
               <Text className="text-[9px] font-black text-slate-400 uppercase mt-2">
                 Energía
               </Text>
-              <Text className="text-xs font-black text-slate-800 mt-1">
-                {currentPrice?.precio}€
-              </Text>
+              {priceLoading ? (
+                <ActivityIndicator size="small" color={COLORS.teal} style={{ marginTop: 4 }} />
+              ) : (
+                <Text className="text-xs font-black text-slate-800 mt-1">
+                  {currentPrice?.precio != null ? `${currentPrice.precio}€` : "—"}
+                </Text>
+              )}
             </View>
             <View className="flex-1 bg-slate-50 p-4 rounded-3xl border border-slate-100 items-center">
               <Thermometer size={18} color={COLORS.lightBlue} />
               <Text className="text-[9px] font-black text-slate-400 uppercase mt-2">
                 Clima
               </Text>
-              <Text className="text-xs font-black text-slate-800 mt-1">
-                {weather?.temperatura}°C
-              </Text>
+              {weatherLoading ? (
+                <ActivityIndicator size="small" color={COLORS.lightBlue} style={{ marginTop: 4 }} />
+              ) : !city ? (
+                <Text className="text-xs font-black text-slate-400 mt-1">Sin GPS</Text>
+              ) : (
+                <Text className="text-xs font-black text-slate-800 mt-1">
+                  {weather?.temperatura != null ? `${weather.temperatura}°C` : "—"}
+                </Text>
+              )}
             </View>
             <View className="flex-1 bg-slate-50 p-4 rounded-3xl border border-slate-100 items-center">
               <CloudRain size={18} color={COLORS.primaryBlue} />
               <Text className="text-[9px] font-black text-slate-400 uppercase mt-2">
                 Lluvia
               </Text>
-              <Text className="text-xs font-black text-slate-800 mt-1">
-                {weather?.probabilidadLluvia}%
-              </Text>
+              {weatherLoading ? (
+                <ActivityIndicator size="small" color={COLORS.primaryBlue} style={{ marginTop: 4 }} />
+              ) : !city ? (
+                <Text className="text-xs font-black text-slate-400 mt-1">Sin GPS</Text>
+              ) : (
+                <Text className="text-xs font-black text-slate-800 mt-1">
+                  {weather?.probabilidadLluvia != null ? `${weather.probabilidadLluvia}%` : "—"}
+                </Text>
+              )}
             </View>
           </View>
 
@@ -434,3 +524,4 @@ export default function TabTwoScreen() {
     </SafeAreaView>
   );
 }
+
