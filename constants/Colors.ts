@@ -1,6 +1,13 @@
 const tintColorLight = '#2f95dc';
 const tintColorDark = '#fff';
 
+export const COLORS = {
+  lightBlue: "#6BACD1",
+  primaryBlue: "#6B79D1",
+  teal: "#6BD1C3",
+  warning: "#F4B942"
+};
+
 export default {
   light: {
     text: '#000',

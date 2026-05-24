@@ -1,0 +1,41 @@
+import axios from "axios";
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL;
+
+const api = axios.create({
+  baseURL: API_URL,
+  timeout: 10000,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+// --- INTERCEPTORES (Opcional pero muy pro) ---
+
+/* // 1. Antes de enviar la petición (por ejemplo, para añadir el Token)
+api.interceptors.request.use(
+  async (config) => {
+    // Aquí podrías leer el token de AsyncStorage si ya tienes auth
+    // const token = await AsyncStorage.getItem("userToken");
+    // if (token) config.headers.Authorization = `Bearer ${token}`;
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// 2. Al recibir la respuesta (para manejar errores globales)
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response) {
+      // El servidor respondió con un error (400, 401, 500)
+      console.error("Error de API:", error.response.data.message || error.message);
+    } else if (error.request) {
+      // La petición se hizo pero no hubo respuesta (Server caído)
+      console.error("Error de Red: No se pudo contactar con el servidor");
+    }
+    return Promise.reject(error);
+  }
+); */
+
+export default api;
