@@ -43,6 +43,15 @@ const toLocalDateString = (date: Date | string) => {
   return `${year}-${month}-${day}`;
 };
 
+const toLocalDateTimeInput = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+};
+
 const generarDias = (fechaCentro: Date, rango: number = 30) => {
   const dias = [];
   for (let i = -rango; i <= rango; i++) {
@@ -91,7 +100,9 @@ export default function TabOneScreen() {
 
   const semana = useMemo(() => generarDias(new Date()), []);
 
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
+  const screenWidth =
+    Platform.OS === "web" && windowWidth >= 600 ? 412 : windowWidth;
 
   const irAHoy = useCallback(() => {
     setDiaSeleccionado(hoyISO);
@@ -401,6 +412,11 @@ export default function TabOneScreen() {
           <View className="flex-1 justify-end bg-black/60">
             <KeyboardAvoidingView
               behavior={Platform.OS === "ios" ? "padding" : "height"}
+              style={
+                Platform.OS === "web"
+                  ? { width: "100%", maxWidth: 412, alignSelf: "center" }
+                  : undefined
+              }
             >
               <View className="bg-white rounded-t-[40px] shadow-2xl">
                 <View className="p-8 pb-10">
@@ -491,25 +507,53 @@ export default function TabOneScreen() {
 
                     {showPicker && (
                       <View className="mt-4 bg-slate-50 rounded-3xl overflow-hidden border border-slate-100">
-                        <DateTimePicker
-                          value={fechaDate}
-                          mode={Platform.OS === "ios" ? "datetime" : mode}
-                          display={
-                            Platform.OS === "ios" ? "spinner" : "default"
-                          }
-                          onChange={handleDateChange}
-                          textColor="#0f172a"
-                        />
-                        {Platform.OS === "ios" && (
-                          <TouchableOpacity
-                            onPress={() => setShowPicker(false)}
-                            style={{ backgroundColor: COLORS.primaryBlue }}
-                            className="m-4 p-4 rounded-2xl items-center"
-                          >
-                            <Text className="text-white font-black">
-                              Confirmar Fecha
-                            </Text>
-                          </TouchableOpacity>
+                        {Platform.OS === "web" ? (
+                          <View className="p-4">
+                            <input
+                              type="datetime-local"
+                              value={toLocalDateTimeInput(fechaDate)}
+                              onChange={(e) => {
+                                if (!e.target.value) return;
+                                const parsed = new Date(e.target.value);
+                                if (!Number.isNaN(parsed.getTime())) {
+                                  setFechaDate(parsed);
+                                }
+                              }}
+                              style={{
+                                width: "100%",
+                                padding: 12,
+                                fontSize: 16,
+                                borderRadius: 12,
+                                border: "1px solid #e2e8f0",
+                                backgroundColor: "#ffffff",
+                                color: "#0f172a",
+                                boxSizing: "border-box",
+                              }}
+                            />
+                          </View>
+                        ) : (
+                          <>
+                            <DateTimePicker
+                              value={fechaDate}
+                              mode={Platform.OS === "ios" ? "datetime" : mode}
+                              display={
+                                Platform.OS === "ios" ? "spinner" : "default"
+                              }
+                              onChange={handleDateChange}
+                              textColor="#0f172a"
+                            />
+                            {Platform.OS === "ios" && (
+                              <TouchableOpacity
+                                onPress={() => setShowPicker(false)}
+                                style={{ backgroundColor: COLORS.primaryBlue }}
+                                className="m-4 p-4 rounded-2xl items-center"
+                              >
+                                <Text className="text-white font-black">
+                                  Confirmar Fecha
+                                </Text>
+                              </TouchableOpacity>
+                            )}
+                          </>
                         )}
                       </View>
                     )}

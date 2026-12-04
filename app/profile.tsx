@@ -7,6 +7,7 @@ import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -85,22 +86,31 @@ export default function ProfileScreen() {
     },
   });
 
+  const performLogout = () => {
+    signOut();
+    Toast.show({
+      type: "success",
+      text1: "Sesión cerrada",
+      text2: "Vuelve pronto",
+    });
+    router.replace("/sign-in");
+  };
+
   const handleLogout = () => {
+    if (Platform.OS === "web") {
+      if (window.confirm("¿Estás seguro de que deseas salir?")) {
+        performLogout();
+      }
+      return;
+    }
+
     // La confirmación se mantiene como Alert por seguridad (es una acción crítica)
     Alert.alert("Cerrar sesión", "¿Estás seguro de que deseas salir?", [
       { text: "Cancelar", style: "cancel" },
       {
         text: "Sí, salir",
         style: "destructive",
-        onPress: () => {
-          signOut();
-          Toast.show({
-            type: "success",
-            text1: "Sesión cerrada",
-            text2: "Vuelve pronto",
-          });
-          router.replace("/sign-in");
-        },
+        onPress: performLogout,
       },
     ]);
   };

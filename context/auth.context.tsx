@@ -1,6 +1,10 @@
 import api from "@/config/axios";
+import {
+  deleteStoredToken,
+  getStoredToken,
+  setStoredToken,
+} from "@/utils/tokenStorage";
 import { useQueryClient } from "@tanstack/react-query";
-import * as SecureStore from "expo-secure-store";
 import React, { createContext, useContext, useEffect, useState } from "react";
 
 interface User {
@@ -31,7 +35,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const queryClient = useQueryClient();
   const loadToken = async () => {
     try {
-      const storedToken = await SecureStore.getItemAsync("userToken");
+      const storedToken = await getStoredToken();
       if (storedToken) {
         setToken(storedToken);
         const response = await api.get("/api/auth/get-session");
@@ -54,7 +58,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const signIn = async (newToken: string) => {
-    await SecureStore.setItemAsync("userToken", newToken);
+    await setStoredToken(newToken);
     setToken(newToken);
     try {
       const response = await api.get("/api/auth/get-session");
@@ -72,7 +76,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } catch (error) {
       console.error("Error en el logout del servidor", error);
     }
-    await SecureStore.deleteItemAsync("userToken");
+    await deleteStoredToken();
     queryClient.clear();
     setToken(null);
     setUser(null);

@@ -16,9 +16,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 import AuthService from "@/services/auth.service";
 
+const DEMO_EMAIL = "demo@demo.com";
+const DEMO_PASSWORD = "Demo12345";
+
 export default function SignInScreen() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState(DEMO_EMAIL);
+  const [password, setPassword] = useState(DEMO_PASSWORD);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { signIn } = useAuth();
@@ -98,6 +101,23 @@ export default function SignInScreen() {
             onChangeText={setPassword}
             isPassword
           />
+
+          <TouchableOpacity
+            onPress={() => {
+              setEmail(DEMO_EMAIL);
+              setPassword(DEMO_PASSWORD);
+            }}
+            activeOpacity={0.7}
+            style={{ backgroundColor: `${COLORS.primaryBlue}10` }}
+            className="mt-2 py-2.5 px-4 rounded-2xl items-center"
+          >
+            <Text
+              style={{ color: COLORS.primaryBlue }}
+              className="text-xs font-bold text-center"
+            >
+              Cuenta demo: {DEMO_EMAIL} / {DEMO_PASSWORD}
+            </Text>
+          </TouchableOpacity>
 
           <TouchableOpacity
             onPress={handleLogin}

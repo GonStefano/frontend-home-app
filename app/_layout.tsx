@@ -8,7 +8,12 @@ import "react-native-reanimated";
 import { toastConfig } from "@/components/Toasts";
 import { AuthProvider, useAuth } from "@/context/auth.context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ActivityIndicator } from "react-native";
+import {
+  ActivityIndicator,
+  Platform,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Toast from "react-native-toast-message";
 export { ErrorBoundary } from "expo-router";
 
@@ -32,18 +37,67 @@ export default function RootLayout() {
   if (!loaded) return null;
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <RootLayoutNav />
-      </AuthProvider>
-    </QueryClientProvider>
+    <WebPhoneFrame>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <RootLayoutNav />
+        </AuthProvider>
+      </QueryClientProvider>
+    </WebPhoneFrame>
+  );
+}
+
+/** Center the app inside a mobile-sized frame on desktop browsers for portfolio demos. */
+function WebPhoneFrame({ children }: { children: React.ReactNode }) {
+  const { width, height } = useWindowDimensions();
+
+  if (Platform.OS !== "web" || width < 600) {
+    return <View style={{ flex: 1 }}>{children}</View>;
+  }
+
+  const frameHeight = Math.min(860, Math.max(620, height - 48));
+
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: "#0f172a",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 24,
+      }}
+    >
+      <View
+        style={{
+          width: 412,
+          height: frameHeight,
+          backgroundColor: "#ffffff",
+          borderRadius: 42,
+          borderWidth: 8,
+          borderColor: "#1e293b",
+          overflow: "hidden",
+          shadowColor: "#000",
+          shadowOpacity: 0.45,
+          shadowRadius: 30,
+          shadowOffset: { width: 0, height: 18 },
+        }}
+      >
+        {children}
+      </View>
+    </View>
   );
 }
 
 function RootLayoutNav() {
-  const { token, isLoading } = useAuth();
+  const { isLoading } = useAuth();
 
-  if (isLoading) return <ActivityIndicator size="large" />;
+  if (isLoading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
 
   return (
     <ThemeProvider value={DefaultTheme}>
