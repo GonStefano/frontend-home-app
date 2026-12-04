@@ -8,11 +8,11 @@ import { useColorScheme } from "@/components/useColorScheme";
 import Colors from "@/constants/Colors";
 import { useAuth } from "@/context/auth.context";
 import { useQuery } from "@tanstack/react-query";
-import taskService from "../services/task.service";
+import taskService from "@/services/task.service";
 
 function TabBarIcon(props: {
   name: React.ComponentProps<typeof FontAwesome>["name"];
-  color: string;
+  color?: string;
 }) {
   return <FontAwesome size={28} style={{ marginBottom: -3 }} {...props} />;
 }
@@ -50,7 +50,12 @@ export default function TabLayout() {
         name="index"
         options={{
           title: "Home",
-          tabBarIcon: ({ color }) => <TabBarIcon name="home" color={color} />,
+          tabBarIcon: ({ color }) => (
+            <TabBarIcon
+              name="home"
+              color={typeof color === "string" ? color : undefined}
+            />
+          ),
           headerRight: () => (
             <Link href="/profile" asChild>
               <TouchableOpacity activeOpacity={0.7}>
@@ -70,7 +75,10 @@ export default function TabLayout() {
         options={{
           title: "Agenda",
           tabBarIcon: ({ color }) => (
-            <TabBarIcon name="calendar" color={color} />
+            <TabBarIcon
+              name="calendar"
+              color={typeof color === "string" ? color : undefined}
+            />
           ),
           headerShown: false,
           tabBarBadge:
@@ -83,7 +91,12 @@ export default function TabLayout() {
         name="Chores"
         options={{
           title: "Chores",
-          tabBarIcon: ({ color }) => <TabBarIcon name="list" color={color} />,
+          tabBarIcon: ({ color }) => (
+            <TabBarIcon
+              name="list"
+              color={typeof color === "string" ? color : undefined}
+            />
+          ),
           headerShown: false,
         }}
       />

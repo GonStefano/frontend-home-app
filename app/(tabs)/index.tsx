@@ -24,10 +24,10 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useUserCity } from "../hooks/useUserCity";
-import { lightService } from "../services/light.services";
-import taskService from "../services/task.service";
-import { weatherService } from "../services/weather.service";
+import { useUserCity } from "@/hooks/useUserCity";
+import { lightService } from "@/services/light.services";
+import taskService from "@/services/task.service";
+import { weatherService } from "@/services/weather.service";
 
 export default function TabTwoScreen() {
   const { city, isLoading: isLocationLoading } = useUserCity();

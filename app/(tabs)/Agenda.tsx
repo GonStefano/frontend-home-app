@@ -28,8 +28,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
-import taskService from "../services/task.service";
-import { CreateTaskDTO } from "../types/tasks.type";
+import taskService from "@/services/task.service";
+import { CreateTaskDTO } from "@/types/tasks.type";
 
 const ITEM_WIDTH = 64;
 const ITEM_MARGIN = 12;
@@ -65,7 +65,7 @@ const generarDias = (fechaCentro: Date, rango: number = 30) => {
 
 export default function TabOneScreen() {
   const queryClient = useQueryClient();
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const [ahora, setAhora] = useState(() => new Date());
   useEffect(() => {

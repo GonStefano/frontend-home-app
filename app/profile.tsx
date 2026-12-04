@@ -14,8 +14,8 @@ import {
   View,
 } from "react-native";
 import Toast from "react-native-toast-message";
-import AuthService from "./services/auth.service";
-import { FamilyService } from "./services/family.service";
+import AuthService from "@/services/auth.service";
+import { FamilyService } from "@/services/family.service";
 
 export default function ProfileScreen() {
   const { signOut, user } = useAuth();

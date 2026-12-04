@@ -21,11 +21,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
-import { useUserCity } from "../hooks/useUserCity";
-import { lightService } from "../services/light.services";
-import taskService from "../services/task.service";
-import { weatherService } from "../services/weather.service";
-import { CreateTaskDTO } from "../types/tasks.type";
+import { useUserCity } from "@/hooks/useUserCity";
+import { lightService } from "@/services/light.services";
+import taskService from "@/services/task.service";
+import { weatherService } from "@/services/weather.service";
+import { CreateTaskDTO } from "@/types/tasks.type";
 
 const houseTasks = [
   {
@@ -524,4 +524,3 @@ export default function TabTwoScreen() {
     </SafeAreaView>
   );
 }
-
