@@ -9,17 +9,19 @@ import Colors from "@/constants/Colors";
 import { useAuth } from "@/context/auth.context";
 import { useQuery } from "@tanstack/react-query";
 import taskService from "@/services/task.service";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 function TabBarIcon(props: {
   name: React.ComponentProps<typeof FontAwesome>["name"];
   color?: string;
 }) {
-  return <FontAwesome size={28} style={{ marginBottom: -3 }} {...props} />;
+  return <FontAwesome size={24} {...props} />;
 }
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const { token, isLoading } = useAuth();
+  const insets = useSafeAreaInsets();
 
   const { data: tasksCountToday, isLoading: isTasksCountLoading } = useQuery({
     queryKey: ["tasksCountToday"],
@@ -44,6 +46,20 @@ export default function TabLayout() {
       screenOptions={{
         tabBarActiveTintColor: Colors[colorScheme ?? "light"].tint,
         headerShown: useClientOnlyValue(false, true),
+        tabBarLabelPosition: "below-icon",
+        tabBarStyle: {
+          height: 76 + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: Math.max(8, insets.bottom),
+        },
+        tabBarItemStyle: {
+          justifyContent: "center",
+        },
+        tabBarLabelStyle: {
+          fontSize: 12,
+          marginTop: 4,
+          lineHeight: 16,
+        },
       }}
     >
       <Tabs.Screen

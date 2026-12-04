@@ -2,8 +2,13 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useFonts } from "expo-font";
 import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
+import { NativeWindStyleSheet } from "nativewind";
+import { useEffect, useState } from "react";
 import "react-native-reanimated";
+
+NativeWindStyleSheet.setOutput({
+  default: "native",
+});
 
 import { toastConfig } from "@/components/Toasts";
 import { AuthProvider, useAuth } from "@/context/auth.context";
@@ -50,12 +55,17 @@ export default function RootLayout() {
 /** Center the app inside a mobile-sized frame on desktop browsers for portfolio demos. */
 function WebPhoneFrame({ children }: { children: React.ReactNode }) {
   const { width, height } = useWindowDimensions();
+  const [mounted, setMounted] = useState(false);
 
-  if (Platform.OS !== "web" || width < 600) {
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted || Platform.OS !== "web" || width < 600) {
     return <View style={{ flex: 1 }}>{children}</View>;
   }
 
-  const frameHeight = Math.min(860, Math.max(620, height - 48));
+  const frameHeight = Math.min(860, Math.max(520, height - 48));
 
   return (
     <View
