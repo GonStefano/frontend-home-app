@@ -12,10 +12,12 @@ NativeWindStyleSheet.setOutput({
 
 import { toastConfig } from "@/components/Toasts";
 import { AuthProvider, useAuth } from "@/context/auth.context";
+import { WebPhoneFrameContext } from "@/context/webPhoneFrame.context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   ActivityIndicator,
   Platform,
+  StyleSheet,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -56,45 +58,77 @@ export default function RootLayout() {
 function WebPhoneFrame({ children }: { children: React.ReactNode }) {
   const { width, height } = useWindowDimensions();
   const [mounted, setMounted] = useState(false);
+  const [portalHost, setPortalHost] = useState<unknown>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  if (!mounted || Platform.OS !== "web" || width < 600) {
-    return <View style={{ flex: 1 }}>{children}</View>;
+  const isPhoneFrame = mounted && Platform.OS === "web" && width >= 600;
+
+  useEffect(() => {
+    if (!isPhoneFrame) {
+      setPortalHost(null);
+    }
+  }, [isPhoneFrame]);
+
+  if (!isPhoneFrame) {
+    return (
+      <WebPhoneFrameContext.Provider
+        value={{ isPhoneFrame: false, portalHost: null }}
+      >
+        <View style={{ flex: 1 }}>
+          {children}
+          <Toast config={toastConfig} />
+        </View>
+      </WebPhoneFrameContext.Provider>
+    );
   }
 
   const frameHeight = Math.min(860, Math.max(520, height - 48));
 
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: "#0f172a",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 24,
-      }}
-    >
+    <WebPhoneFrameContext.Provider value={{ isPhoneFrame: true, portalHost }}>
       <View
         style={{
-          width: 412,
-          height: frameHeight,
-          backgroundColor: "#ffffff",
-          borderRadius: 42,
-          borderWidth: 8,
-          borderColor: "#1e293b",
-          overflow: "hidden",
-          shadowColor: "#000",
-          shadowOpacity: 0.45,
-          shadowRadius: 30,
-          shadowOffset: { width: 0, height: 18 },
+          flex: 1,
+          backgroundColor: "#0f172a",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 24,
         }}
       >
-        {children}
+        <View
+          style={{
+            width: 412,
+            height: frameHeight,
+            backgroundColor: "#ffffff",
+            borderRadius: 42,
+            borderWidth: 8,
+            borderColor: "#1e293b",
+            overflow: "hidden",
+            position: "relative",
+            shadowColor: "#000",
+            shadowOpacity: 0.45,
+            shadowRadius: 30,
+            shadowOffset: { width: 0, height: 18 },
+          }}
+        >
+          {children}
+          <View
+            ref={setPortalHost}
+            pointerEvents="box-none"
+            style={[StyleSheet.absoluteFill, { zIndex: 50 }]}
+          />
+          <View
+            pointerEvents="box-none"
+            style={[StyleSheet.absoluteFill, { zIndex: 100 }]}
+          >
+            <Toast config={toastConfig} />
+          </View>
+        </View>
       </View>
-    </View>
+    </WebPhoneFrameContext.Provider>
   );
 }
 
@@ -139,7 +173,6 @@ function RootLayoutNav() {
           }}
         />
       </Stack>
-      <Toast config={toastConfig} />
     </ThemeProvider>
   );
 }

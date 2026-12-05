@@ -1,3 +1,4 @@
+import { AppModal } from "@/components/AppModal";
 import { TaskCard } from "@/components/TaskCard";
 import { COLORS } from "@/constants/Colors";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -15,7 +16,6 @@ import {
   ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   RefreshControl,
   ScrollView,
@@ -407,7 +407,12 @@ export default function TabOneScreen() {
         </TouchableOpacity>
       )}
 
-      <Modal animationType="slide" transparent={true} visible={showForm}>
+      <AppModal
+        animationType="slide"
+        transparent={true}
+        visible={showForm}
+        onRequestClose={() => setShowForm(false)}
+      >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <View className="flex-1 justify-end bg-black/60">
             <KeyboardAvoidingView
@@ -585,7 +590,7 @@ export default function TabOneScreen() {
             </KeyboardAvoidingView>
           </View>
         </TouchableWithoutFeedback>
-      </Modal>
+      </AppModal>
     </SafeAreaView>
   );
 }
